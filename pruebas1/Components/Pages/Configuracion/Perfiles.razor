@@ -100,6 +100,7 @@
                         <th style="text-align: center;">Visualizar</th>
                         <th style="text-align: center;">Cargar</th>
                         <th style="text-align: center;">Descargar</th>
+                        <th style="text-align: center;">Eliminar</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -115,6 +116,9 @@
                             </td>
                             <td style="text-align: center;">
                                 <input type="checkbox" @bind="puesto.Descargar" style="transform: scale(1.5);" />
+                            </td>
+                            <td style="text-align: center;">
+                                <input type="checkbox" @bind="puesto.Eliminar" style="transform: scale(1.5);" />
                             </td>
                         </tr>
                     }
@@ -287,14 +291,17 @@
 
                 return new PuestoInfo
                 {
-                    ClavePuesto = claveFinalDashboard,
+                    ClavePuestoAP = p.ClavePuesto,
+                    ClavePuestoDashboard = claveFinalDashboard,
                     NombrePuesto = p.Puesto,
                     Visualizar = p.Visualizar,
                     Cargar = p.Cargar,
                     Descargar = p.Descargar,
+                    Eliminar = p.Eliminar,
                     VisualizarOriginal = p.Visualizar,
                     CargarOriginal = p.Cargar,
                     DescargarOriginal = p.Descargar,
+                    EliminarOriginal = p.Eliminar,
                     VisualizarDashboard = puedeVerDash,
                     VisualizarDashboardOriginal = puedeVerDash
                 };
@@ -318,23 +325,27 @@
 
     private class PuestoInfo
     {
-        public string ClavePuesto { get; set; } = string.Empty;
+        public string ClavePuestoAP { get; set; } = string.Empty;
+        public string ClavePuestoDashboard { get; set; } = string.Empty;
         public string NombrePuesto { get; set; } = string.Empty;
 
         public bool Visualizar { get; set; }
         public bool Cargar { get; set; }
         public bool Descargar { get; set; }
+        public bool Eliminar { get; set; }
 
         public bool VisualizarOriginal { get; set; }
         public bool CargarOriginal { get; set; }
         public bool DescargarOriginal { get; set; }
+        public bool EliminarOriginal { get; set; }
 
         public bool VisualizarDashboard { get; set; }
         public bool VisualizarDashboardOriginal { get; set; }
 
         public bool ModificadoAP => Visualizar != VisualizarOriginal ||
                                     Cargar != CargarOriginal ||
-                                    Descargar != DescargarOriginal;
+                                    Descargar != DescargarOriginal ||
+                                    Eliminar != EliminarOriginal;
 
         public bool ModificadoDashboard => VisualizarDashboard != VisualizarDashboardOriginal;
     }
@@ -403,7 +414,6 @@
         }
         else if (modoActual == ModoVista.ArchivoPermanente)
         {
-            // Guardar Archivo Permanente (Puestos)
             var cambiosAP = puestos
                 .Where(p => p.ModificadoAP)
                 .ToList();
@@ -420,10 +430,11 @@
             {
                 var dto = new UpsertPermisosDTO
                 {
-                    ClavePuesto = p.ClavePuesto,
+                    ClavePuesto = p.ClavePuestoAP,
                     Cargar = p.Cargar,
                     Visualizar = p.Visualizar,
-                    Descargar = p.Descargar
+                    Descargar = p.Descargar,
+                    Eliminar = p.Eliminar
                 };
 
                 var resultadoItem = await ArchivoPermanenteService.UpsertPermisos(dto);
@@ -443,12 +454,12 @@
                     p.VisualizarOriginal = p.Visualizar;
                     p.CargarOriginal = p.Cargar;
                     p.DescargarOriginal = p.Descargar;
+                    p.EliminarOriginal = p.Eliminar;
                 }
             }
         }
         else if (modoActual == ModoVista.Dashboard)
         {
-            // Guardar Permisos del Dashboard (Puestos)
             var cambiosDashboard = puestos
                 .Where(p => p.ModificadoDashboard)
                 .ToList();
@@ -465,7 +476,7 @@
             {
                 var dto = new UpsertPermisoDashboardDTO
                 {
-                    ClavePuesto = p.ClavePuesto,
+                    ClavePuesto = p.ClavePuestoDashboard,
                     VisualizarDashboard = p.VisualizarDashboard
                 };
 

@@ -197,15 +197,24 @@
 
     private async Task SeleccionarDocumento(ArchivoPermanenteNodoDTO nodo)
     {
+        NodoSeleccionado = nodo;
+
         if (nodo.EsCarpeta)
+        {
+            StateHasChanged();
             return;
+        }
 
         if (nodo.IdBD == null)
+        {
+            StateHasChanged();
             return;
+        }
 
         if (!nodo.Nombre.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
         {
             documentUrl = null;
+            StateHasChanged();
 
             // Reemplazo de alert por SweetAlert2 (Swal.fire)
             await JS.InvokeVoidAsync(
@@ -219,7 +228,7 @@
         }
 
         documentUrl =
-   $"{ArchivoService.UrlBase}/archivoPermanente/archivo-permanente/visualizar/{nodo.IdBD}#toolbar=0&navpanes=0&scrollbar=0";
+            $"{ArchivoService.UrlBase}/archivoPermanente/archivo-permanente/visualizar/{nodo.IdBD}#toolbar=0&navpanes=0&scrollbar=0";
 
         StateHasChanged();
     }

@@ -13,6 +13,7 @@ namespace pruebas1.Components.DTOs
         public bool Cargar { get; set; }
         public bool Visualizar { get; set; }
         public bool Descargar { get; set; }
+        public bool Eliminar { get; set; }
     }
 
     // DTO para recibir los datos en el PUT/POST
@@ -22,6 +23,7 @@ namespace pruebas1.Components.DTOs
         public bool Cargar { get; set; }
         public bool Visualizar { get; set; }
         public bool Descargar { get; set; }
+        public bool Eliminar { get; set; }
     }
 
     public class PermisosGeneralesDTO
@@ -31,5 +33,6 @@ namespace pruebas1.Components.DTOs
         public bool Cargar { get; set; }
         public bool Visualizar { get; set; }
         public bool Descargar { get; set; }
+        public bool Eliminar { get; set; }
     }
 }
