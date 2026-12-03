@@ -4,6 +4,9 @@ namespace pruebas1.Components.DTOs
 {
     public class TareaDuracionDTO
     {
+        [JsonPropertyName("clavePersonal")]
+        public int ClavePersonal { get; set; }
+
         public int Id { get; set; }
         public string Area { get; set; } = string.Empty;
 
