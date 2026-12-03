@@ -9,6 +9,7 @@ namespace pruebas1.Servicios
     {
         private readonly HttpClient _http;
 
+        // Ruta base EXACTA de Swagger
         private const string RutaBase =
             "/dashboardservicioclinete/dashboard-servicio-cliente";
 
@@ -18,7 +19,7 @@ namespace pruebas1.Servicios
         }
 
         // =============================================
-        // CARGAR LOS CINCO BLOQUES
+        // OBTENER TODO EL DASHBOARD
         // =============================================
 
         public async Task<DashboardServicioClienteDto> ObtenerDashboardAsync(
@@ -26,26 +27,32 @@ namespace pruebas1.Servicios
         {
             string query = ConstruirQuery(filtros);
 
+            // 1. RESUMEN GENERAL
             var resumenTask =
-                ObtenerDatosAsync<ResumenServicioClienteDto>(
+                _http.GetFromJsonAsync<ResumenServicioClienteDto>(
                     $"{RutaBase}/resumen{query}");
 
+            // 2. SERVICIOS
             var serviciosTask =
-                ObtenerDatosAsync<List<ServicioClienteDto>>(
+                _http.GetFromJsonAsync<List<ServicioClienteDto>>(
                     $"{RutaBase}/servicios{query}");
 
+            // 3. EMPRESAS
             var empresasTask =
-                ObtenerDatosAsync<List<EmpresaServicioClienteDto>>(
+                _http.GetFromJsonAsync<List<EmpresaServicioClienteDto>>(
                     $"{RutaBase}/empresas{query}");
 
+            // 4. AREAS
             var areasTask =
-                ObtenerDatosAsync<List<AreaServicioClienteDto>>(
+                _http.GetFromJsonAsync<List<AreaServicioClienteDto>>(
                     $"{RutaBase}/areas{query}");
 
+            // 5. EMPLEADOS
             var empleadosTask =
-                ObtenerDatosAsync<List<EmpleadoServicioClienteDto>>(
+                _http.GetFromJsonAsync<List<EmpleadoServicioClienteDto>>(
                     $"{RutaBase}/empleados{query}");
 
+            // Ejecutar las cinco peticiones
             await Task.WhenAll(
                 resumenTask,
                 serviciosTask,
@@ -54,59 +61,33 @@ namespace pruebas1.Servicios
                 empleadosTask
             );
 
+            // Construir el resultado completo
             return new DashboardServicioClienteDto
             {
-                Resumen = await resumenTask
+                Resumen =
+                    await resumenTask
                     ?? new ResumenServicioClienteDto(),
 
-                Servicios = await serviciosTask
+                Servicios =
+                    await serviciosTask
                     ?? new List<ServicioClienteDto>(),
 
-                Empresas = await empresasTask
+                Empresas =
+                    await empresasTask
                     ?? new List<EmpresaServicioClienteDto>(),
 
-                Areas = await areasTask
+                Areas =
+                    await areasTask
                     ?? new List<AreaServicioClienteDto>(),
 
-                Empleados = await empleadosTask
+                Empleados =
+                    await empleadosTask
                     ?? new List<EmpleadoServicioClienteDto>()
             };
         }
 
         // =============================================
-        // CONSULTAR API Y DIAGNOSTICAR ERRORES
-        // =============================================
-
-        private async Task<T?> ObtenerDatosAsync<T>(string ruta)
-        {
-            if (_http.BaseAddress == null)
-            {
-                throw new InvalidOperationException(
-                    "HttpClient no tiene configurada una BaseAddress.");
-            }
-
-            var url = new Uri(_http.BaseAddress, ruta);
-
-            using var respuesta = await _http.GetAsync(url);
-
-            if (!respuesta.IsSuccessStatusCode)
-            {
-                string detalle =
-                    await respuesta.Content.ReadAsStringAsync();
-
-                throw new HttpRequestException(
-                    $"Endpoint: {url}\n" +
-                    $"Código HTTP: {(int)respuesta.StatusCode}\n" +
-                    $"Estado: {respuesta.ReasonPhrase}\n" +
-                    $"Detalle: {detalle}"
-                );
-            }
-
-            return await respuesta.Content.ReadFromJsonAsync<T>();
-        }
-
-        // =============================================
-        // CONSTRUIR FILTROS
+        // CONSTRUIR PARAMETROS DE FILTRADO
         // =============================================
 
         private static string ConstruirQuery(
@@ -117,32 +98,41 @@ namespace pruebas1.Servicios
             AgregarParametro(
                 parametros,
                 "anio",
-                filtros.Anio?.ToString(CultureInfo.InvariantCulture));
+                filtros.Anio?.ToString(CultureInfo.InvariantCulture)
+            );
 
             AgregarParametro(
                 parametros,
                 "periodoDesde",
-                filtros.PeriodoDesde?.ToString(CultureInfo.InvariantCulture));
+                filtros.PeriodoDesde?.ToString(CultureInfo.InvariantCulture)
+            );
 
             AgregarParametro(
                 parametros,
                 "periodoHasta",
-                filtros.PeriodoHasta?.ToString(CultureInfo.InvariantCulture));
+                filtros.PeriodoHasta?.ToString(CultureInfo.InvariantCulture)
+            );
 
             AgregarParametro(
                 parametros,
                 "idArea",
-                filtros.IdArea);
+                filtros.IdArea
+            );
 
             AgregarParametro(
                 parametros,
                 "idPersonal",
-                filtros.IdPersonal?.ToString(CultureInfo.InvariantCulture));
+                filtros.IdPersonal?.ToString(CultureInfo.InvariantCulture)
+            );
 
             return parametros.Count == 0
                 ? string.Empty
                 : "?" + string.Join("&", parametros);
         }
+
+        // =============================================
+        // AGREGAR PARAMETROS INDIVIDUALES
+        // =============================================
 
         private static void AgregarParametro(
             List<string> parametros,
@@ -153,7 +143,8 @@ namespace pruebas1.Servicios
             {
                 parametros.Add(
                     $"{Uri.EscapeDataString(nombre)}=" +
-                    $"{Uri.EscapeDataString(valor)}");
+                    $"{Uri.EscapeDataString(valor)}"
+                );
             }
         }
     }

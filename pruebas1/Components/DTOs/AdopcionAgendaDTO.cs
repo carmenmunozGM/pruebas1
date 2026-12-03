@@ -20,6 +20,7 @@ namespace pruebas1.Components.DTOs
     public class AdopcionEmpleadoDTO
     {
         public int IdEmpleado { get; set; }
+        public string ClavePersonal { get; set; } = "";
         public string Nombre { get; set; } = "";
         public string Area { get; set; } = "";
         public int AccesosRegistrados { get; set; }

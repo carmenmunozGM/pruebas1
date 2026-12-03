@@ -4,6 +4,7 @@ namespace APIProyectoSPEC.DTOs
     public class DashboardVencidasEmpleadoDTO
     {
         public int IdPerPersonal { get; set; }
+        public string ClavePersonal { get; set; } = string.Empty;
 
         public string NumeroPersonal { get; set; } = "";
 

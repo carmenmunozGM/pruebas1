@@ -47,6 +47,7 @@ namespace pruebas1.Components.DTOs
 
     public class TablaEmpleadoDTO
     {
+        public string ClavePersonal { get; set; } = string.Empty;
         public string Empleado { get; set; } = string.Empty;
         public string Area { get; set; } = string.Empty;
         public int OrdenesVencidas { get; set; }

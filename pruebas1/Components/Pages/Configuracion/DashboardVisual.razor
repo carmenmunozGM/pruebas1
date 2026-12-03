@@ -1,4 +1,5 @@
-﻿@page "/dashboard"
+﻿﻿
+@page "/dashboard"
 @using System.Globalization
 @using pruebas1.Servicios
 @using pruebas1.Components.DTOs
@@ -9,7 +10,8 @@
 @inject TareasDuracionService TareasDuracionService
 @inject AutoevaluacionService AutoevaluacionService
 @inject DashboardOrdenesService DashboardService
-
+@inject PerfilesService PerfilesService
+@inject DashboardServicioClienteService DashboardServicioClienteApi
 @using APIProyectoSPEC.DTOs
 
 <div class="dashboard-shell">
@@ -301,6 +303,7 @@
                     <table>
                         <thead>
                             <tr>
+                                <th>Clave personal</th>
                                 <th>Empleado</th>
                                 <th>Área</th>
                                 <th>Días</th>
@@ -312,6 +315,7 @@
                             @foreach (var p in AdopcionDatos.Empleados)
                             {
                                 <tr>
+                                    <td>@p.ClavePersonal</td>
                                     <td>@p.Nombre</td>
                                     <td>@p.Area</td>
                                     <td>@p.AccesosRegistrados</td>
@@ -553,6 +557,8 @@
                     <table>
                         <thead>
                             <tr>
+                                <th>Clave personal</th>
+
                                 <th>Nombre Empleado</th>
                                 <th>Área</th>
                                 <th>Órdenes Vencidas</th>
@@ -563,6 +569,7 @@
                             @foreach (var p in TablaEmpleadosCalculada)
                             {
                                 <tr>
+                                    <td>@p.ClavePersonal</td>
                                     <td><b>@p.Empleado</b></td>
                                     <td>@p.Area</td>
 
@@ -640,7 +647,7 @@
                     <p>Horas planeadas contra reales, servicios, actividades y reprogramaciones.</p>
                 </div>
             </div>
-         
+
             @if (HayFiltro)
             {
                 <div class="filter-summary">
@@ -741,7 +748,6 @@
                         </div>
 
                         <div class="service-list-scroll">
-
                             @foreach (var service in DashboardCliente.Servicios
                                                     .OrderByDescending(s => Math.Max(s.Planeadas, s.Reales)))
                             {
@@ -967,6 +973,9 @@
                 <!-- =====================================
                      4. DETALLE INDIVIDUAL
                 ====================================== -->
+                <!-- =====================================
+                     4. DETALLE INDIVIDUAL
+                ====================================== -->
 
                 <div class="dash-card table-card table-gap">
 
@@ -975,18 +984,20 @@
                             <h3>👤 Detalle individual</h3>
                             <p>Carga de servicio registrada por empleado.</p>
                         </div>
-                        <span class="small-badge" style="background:#e0e7ff; color:#3730a3; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">@TablaEmpleadosCalculada.Count() empleados mostrados</span>
-                    </div>
 
-                    <!-- TABLA -->
+                        <span class="small-badge"
+                              style="background:#e0e7ff; color:#3730a3; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">
+                            @TablaEmpleadosCalculada.Count() empleados mostrados
+                        </span>
+                    </div>
 
                     <div class="table-scroll">
 
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Clave</th>
-                                    <th>Empleado</th>
+                                    <th>Clave personal</th>
+                                    <th>Nombre empleado</th>
                                     <th>Área</th>
                                     <th>Horas</th>
                                     <th>Actividades</th>
@@ -994,45 +1005,25 @@
                             </thead>
 
                             <tbody>
-
                                 @foreach (var p in DashboardCliente.Empleados)
                                 {
                                     <tr>
                                         <td>@p.ClavePersonal</td>
-
                                         <td>@p.Empleado</td>
-
                                         <td>@p.Area</td>
-
-                                        <td>
-                                            @p.HorasTotales.ToString("N2") h
-                                        </td>
-
+                                        <td>@p.HorasTotales.ToString("N2") h</td>
                                         <td>@p.TotalActividades</td>
                                     </tr>
                                 }
-
-                                @if (!DashboardCliente.Empleados.Any())
-                                {
-                                    <tr>
-                                        <td colspan="4">
-                                            No hay empleados para los filtros seleccionados.
-                                        </td>
-                                    </tr>
-                                }
-
                             </tbody>
                         </table>
 
                     </div>
 
                 </div>
-
             }
 
         </section>
-
-
 
     </div>
 </div>
@@ -1159,22 +1150,57 @@ TareasDuracionFiltradas
     {
         var first = g.First();
 
-            int enFecha = g.Count(t => t.Completada && t.DiasRecorridos == 0);
-            int pendientes = g.Count(t => !t.Completada && t.DiasRecorridos == 0);
-            int vencidas = g.Count(t => t.DiasRecorridos > 0);
-            int registradas = enFecha + pendientes + vencidas;
+        string nombreCompleto = !string.IsNullOrWhiteSpace(NombreDeTarea(first))
+            ? NombreDeTarea(first).Trim().ToUpper()
+            : first.EmpleadoNombre.Trim().ToUpper();
 
-            return new FilaPersona(
-                NombreDeTarea(first),
-                AreaDeTarea(first),
-                registradas,
-                enFecha,
-                pendientes,
-                vencidas,
-                registradas == 0 ? 0 : Math.Round(enFecha * 100.0 / registradas, 1)
-            );
-        })
-        .OrderBy(f => f.Nombre);
+        int claveReal = g.Select(x => x.ClavePersonal).FirstOrDefault(c => c > 0);
+
+        if (claveReal <= 0 && EmpleadosPorId != null)
+        {
+            claveReal = g
+                .Where(x => x.EmpleadoId > 0 && EmpleadosPorId.TryGetValue(x.EmpleadoId, out var emp) && emp.ClavePersonal > 0)
+                .Select(x => EmpleadosPorId[x.EmpleadoId].ClavePersonal)
+                .FirstOrDefault();
+        }
+
+        if (claveReal <= 0)
+        {
+            int clavePerfil = ObtenerClaveEmpleado(first, nombreCompleto);
+            if (clavePerfil > 0)
+            {
+                claveReal = clavePerfil;
+            }
+        }
+
+        int registradas = g.Count();
+
+        int enFecha = g.Count(t =>
+            t.Completada &&
+            (
+                (t.FechaCompletada.HasValue && t.FechaFin.HasValue && t.FechaCompletada.Value <= t.FechaFin.Value) ||
+                (!t.FechaCompletada.HasValue && t.DiasRecorridos <= 0)
+            ));
+
+        int pendientes = g.Count(t => !t.Completada);
+        int vencidas = g.Count(t => !t.Completada && t.DiasRecorridos > 0);
+
+        double cumplimiento = registradas == 0
+            ? 0
+            : Math.Round(enFecha * 100.0 / registradas, 1);
+
+        return new FilaPersona(
+            claveReal,
+            nombreCompleto,
+            AreaDeTarea(first),
+            registradas,
+            enFecha,
+            pendientes,
+            vencidas,
+            cumplimiento
+        );
+    })
+    .OrderBy(f => f.Nombre);
 
     private static string ClaveDeTarea(TareaDuracionDTO t) =>
     (t.EmpleadoNombre ?? "").Replace("Empleado ID:", "").Trim();
@@ -1587,6 +1613,15 @@ TareasDuracionFiltradas
 
             await CargarAutoevaluacionesPorPeriodoAsync();
             await CargarDashboardOrdenesAsync(2026, 1, 12, null, null);
+            // Cargar dashboard de Servicio al Cliente
+            await CargarDashboardServicioClienteAsync(
+                Active.Year,
+                Active.MonthFrom,
+                Active.MonthTo,
+                Active.Area,
+                Active.Person
+            );
+            _empleadosPerfiles = await PerfilesService.GetEmpleadosPerfiles();
             var m = TaskDuracionList.FirstOrDefault();
 
             var resumenAe = await AutoevaluacionService.ObtenerResumenAutoevaluacionAsync();
@@ -1837,8 +1872,8 @@ TareasDuracionFiltradas
             CargarAdopcionAsync(Active.Year, Active.MonthFrom, Active.MonthTo, Active.Area, Active.Person),
             CargarAutoevaluacionesPorPeriodoAsync(),
             CargarTareasPeriodoAsync(),
-            CargarDashboardOrdenesAsync(anio, mStart, mEnd, Active.Area, Active.Person),// <-- NUEVO
-       CargarDashboardServicioClienteAsync(
+            CargarDashboardOrdenesAsync(anio, mStart, mEnd, Active.Area, Active.Person), // <-- NUEVO
+             CargarDashboardServicioClienteAsync(
             Active.Year,
             Active.MonthFrom,
             Active.MonthTo,
@@ -1866,8 +1901,8 @@ TareasDuracionFiltradas
                 Active.Person),
 
             CargarTareasPeriodoAsync(),
-            CargarDashboardOrdenesAsync(2026, null, null, null, null) ,// <-- NUEVO
-             CargarDashboardServicioClienteAsync(
+            CargarDashboardOrdenesAsync(2026, null, null, null, null), // <-- NUEVO
+            CargarDashboardServicioClienteAsync(
             Active.Year,
             Active.MonthFrom,
             Active.MonthTo,
@@ -2080,19 +2115,22 @@ TareasDuracionFiltradas
     {
         get
         {
-            var resumenApi = DashboardData.EmpleadosResumen ?? new List<OrdenTrabajoEmpleadoResumenDTO>();
+            var resumenApi = DashboardData.EmpleadosResumen
+                ?? new List<OrdenTrabajoEmpleadoResumenDTO>();
 
             // Usamos el catálogo oficial de Empleados activos (~80) como base
             var baseActivos = Empleados.AsEnumerable();
 
             if (!string.IsNullOrWhiteSpace(AreaActivaNombre))
             {
-                baseActivos = baseActivos.Where(e => Norm(e.Area) == Norm(AreaActivaNombre));
+                baseActivos = baseActivos.Where(e =>
+                    Norm(e.Area) == Norm(AreaActivaNombre));
             }
 
             if (!string.IsNullOrWhiteSpace(Active.Person))
             {
-                baseActivos = baseActivos.Where(e => Norm(e.Nombre) == Norm(Active.Person));
+                baseActivos = baseActivos.Where(e =>
+                    Norm(e.Nombre) == Norm(Active.Person));
             }
 
             return baseActivos
@@ -2106,9 +2144,14 @@ TareasDuracionFiltradas
                     return new OrdenTrabajoEmpleadoResumenDTO
                     {
                         IdPerPersonal = emp.Id,
+
+                        // NUEVO: obtener la clave personal desde la API
+                        ClavePersonal = match?.ClavePersonal ?? string.Empty,
+
                         Empleado = emp.Nombre,
                         NombreEmpleado = emp.Nombre,
                         Area = emp.Area,
+
                         OrdenesVencidas = match?.OrdenesVencidas ?? 0,
                         DiasHabilesAtrasoTotal = match?.DiasHabilesAtrasoTotal ?? 0
                     };
@@ -2134,7 +2177,7 @@ TareasDuracionFiltradas
             return empleado?.ClavePersonal.ToString();
         }
     }
-    
+
     // =============================================
     // DASHBOARD SERVICIO AL CLIENTE
     // =============================================

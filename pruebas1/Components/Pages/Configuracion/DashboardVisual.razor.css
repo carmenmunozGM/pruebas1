@@ -1219,7 +1219,39 @@ tbody tr:hover {
         width: 100%;
         border-collapse: collapse;
     }
+/* MISMO TAMAÑO PARA AMBOS CONTENEDORES */
+.comparison-scroll {
+    height: 390px;
+    min-height: 390px;
+    max-height: 390px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 8px;
+    box-sizing: border-box;
+    scrollbar-gutter: stable;
+}
 
+/* Tarjetas de comparación */
+.client-columns {
+    align-items: stretch;
+}
+
+    .client-columns > .chart-card {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+/* Texto de los servicios y empresas */
+.service-comparison-name,
+.company-comparison-name {
+    font-size: 14px;
+}
+
+/* Valores de las barras */
+.service-measure-value {
+    font-size: 13px;
+}
     .table-scroll th,
     .table-scroll td {
         padding: 13px 15px;

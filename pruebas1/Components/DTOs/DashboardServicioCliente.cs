@@ -1,6 +1,12 @@
-﻿
+
+using System.Collections.Generic;
+
 namespace pruebas1.Components.DTOs
 {
+    // =============================================
+    // DASHBOARD COMPLETO
+    // =============================================
+
     public class DashboardServicioClienteDto
     {
         public ResumenServicioClienteDto Resumen { get; set; } = new();
@@ -14,6 +20,10 @@ namespace pruebas1.Components.DTOs
         public List<EmpleadoServicioClienteDto> Empleados { get; set; } = new();
     }
 
+    // =============================================
+    // FILTROS
+    // =============================================
+
     public class FiltroDashboardServicioClienteDto
     {
         public int? Anio { get; set; }
@@ -22,6 +32,10 @@ namespace pruebas1.Components.DTOs
         public string? IdArea { get; set; }
         public int? IdPersonal { get; set; }
     }
+
+    // =============================================
+    // 1. RESUMEN
+    // =============================================
 
     public class ResumenServicioClienteDto
     {
@@ -32,6 +46,10 @@ namespace pruebas1.Components.DTOs
         public int Reprogramaciones { get; set; }
     }
 
+    // =============================================
+    // 2. SERVICIOS
+    // =============================================
+
     public class ServicioClienteDto
     {
         public int IdServicio { get; set; }
@@ -40,12 +58,20 @@ namespace pruebas1.Components.DTOs
         public decimal Reales { get; set; }
     }
 
+    // =============================================
+    // 3. EMPRESAS
+    // =============================================
+
     public class EmpresaServicioClienteDto
     {
         public string Empresa { get; set; } = string.Empty;
         public decimal HorasPlaneadas { get; set; }
         public decimal HorasReales { get; set; }
     }
+
+    // =============================================
+    // 4. AREAS
+    // =============================================
 
     public class AreaServicioClienteDto
     {
@@ -56,6 +82,10 @@ namespace pruebas1.Components.DTOs
         public decimal DesviacionHoras { get; set; }
         public int Reprogramaciones { get; set; }
     }
+
+    // =============================================
+    // 5. EMPLEADOS
+    // =============================================
 
     public class EmpleadoServicioClienteDto
     {
