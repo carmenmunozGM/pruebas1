@@ -57,12 +57,13 @@ namespace pruebas1
             builder.Services.AddScoped<DashboardOrdenesService>();
             builder.Services.AddScoped<TotalTareasService>();
             builder.Services.AddScoped<TareasDuracionService>();
+            builder.Services.AddScoped<DashboardServicioClienteService>();
             // HttpClient compartido
             builder.Services.AddScoped(sp =>
             {
                 return new HttpClient
                 {
-                //BaseAddress = new Uri("https://redgm.site:9096/") //SERVIDOR PRODUCCION
+               // BaseAddress = new Uri("https://redgm.site:9096/") //SERVIDOR PRODUCCION
                   BaseAddress = new Uri("http://localhost:5231/")     //LOCAL
                 //BaseAddress = new Uri("https://redgm.site:9097/")  //SERVIDOR PRUEBAS
                 };

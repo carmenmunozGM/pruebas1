@@ -187,7 +187,7 @@
 .subfolder {
     padding-left: 14px;
     margin-left: 8px;
-    border-left: 1.5 solid #e2e8f0;
+    border-left: 1.5px solid #e2e8f0;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -256,3 +256,27 @@
     .status-msg.error {
         color: #ef4444;
     }
+
+
+.folder-item,
+.file-item,
+.folder-item *,
+.file-item * {
+    cursor: pointer;
+}
+
+    .file-item:hover,
+    .folder-item:hover {
+        background-color: rgba(0, 0, 0, 0.04); 
+    }
+
+::deep .file-item,
+::deep .file-item .text,
+::deep .file-item .file-icon,
+::deep .folder-item,
+::deep .folder-item .text,
+::deep .folder-item .arrow,
+::deep .folder-item .folder-icon {
+    cursor: pointer;
+    user-select: none;
+}

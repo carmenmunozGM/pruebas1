@@ -67,7 +67,7 @@
                 <input type="text"
                        @bind="searchName"
                        @bind:event="oninput"
-                       placeholder="Buscar por nombre..." />
+                       placeholder="Buscar por nombre o clave..." />
             </div>
         }
 
@@ -94,6 +94,10 @@
         <table class="reportes-table">
             <thead>
                 <tr>
+                    @if (reportType != "especiales")
+                    {
+                        <th>Clave</th>
+                    }
                     <th>@(reportType == "especiales" ? "Tipo de reporte" : "Usuario")</th>
                     <th>@(reportType == "especiales" ? "Acción" : "Área")</th>
                     <th class="text-right">Descargar en formato</th>
@@ -222,6 +226,7 @@
                     @foreach (var user in filteredUsers)
                     {
                         <tr>
+                            <td><strong>@user.ClavePersonal</strong></td>
                             <td>
                                 <div class="user-cell">
                                     <div class="user-avatar">@GetInitials(user.NetName)</div>
@@ -788,21 +793,16 @@
         return empleado.Area?.Trim() ?? "";
     }
 
-    private List<UserInfo> filteredUsers
-    {
-        get
-        {
-            return employees
-                .Where(e =>
-                    string.IsNullOrWhiteSpace(searchName) ||
-                    e.Name.Contains(searchName, StringComparison.OrdinalIgnoreCase))
-                .Where(e =>
-                    string.IsNullOrEmpty(selectedArea) ||
-                    e.Area.Equals(selectedArea, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+    private List<UserInfo> filteredUsers => employees
+    .Where(u =>
+        (string.IsNullOrWhiteSpace(searchName) ||
+         u.Name.Contains(searchName.Trim(), StringComparison.OrdinalIgnoreCase) ||
+         u.ClavePersonal.ToString().Contains(searchName.Trim())) &&
+        (string.IsNullOrWhiteSpace(selectedArea) ||
+         string.Equals(u.Area?.Trim(), selectedArea.Trim(), StringComparison.OrdinalIgnoreCase))
+    )
+    .ToList();
         }
-    }
-}
 
 <ReusableHorarioAlert @key="mostrarAlerta"
                       HoraSistema="alertaHora"

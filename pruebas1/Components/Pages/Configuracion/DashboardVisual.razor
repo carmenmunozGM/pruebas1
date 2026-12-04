@@ -1,4 +1,5 @@
 ﻿@page "/dashboard"
+@using System.Globalization
 @using pruebas1.Servicios
 @using pruebas1.Components.DTOs
 @inject AreasService AreasService
@@ -8,7 +9,8 @@
 @inject TareasDuracionService TareasDuracionService
 @inject AutoevaluacionService AutoevaluacionService
 @inject DashboardOrdenesService DashboardService
-
+@inject PerfilesService PerfilesService
+@inject DashboardServicioClienteService DashboardServicioClienteApi
 @using APIProyectoSPEC.DTOs
 
 <div class="dashboard-shell">
@@ -376,33 +378,78 @@
             </div>
 
             <div class="dash-card table-card">
-                <div class="table-header"><div><h3>🏢 Comparación por área</h3><p>Detalle de volumen y cumplimiento.</p></div></div><div class="table-scroll">
+                <div class="table-header">
+                    <div>
+                        <h3>🏢 Comparación por área</h3>
+                        <p>Detalle de volumen y cumplimiento.</p>
+                    </div>
+                </div>
+                <div class="table-scroll">
                     <table>
-                        <thead><tr><th>Área</th><th>Registradas</th><th>En fecha</th><th>Pendientes</th><th>Vencidas</th><th>Cumplimiento</th></tr></thead>
+                        <thead>
+                            <tr>
+                                <th>Área</th>
+                                <th>Registradas</th>
+                                <th>En fecha</th>
+                                <th>Pendientes</th>
+                                <th>Vencidas</th>
+                                <th>Cumplimiento</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             @foreach (var a in FilteredTaskAreas)
                             {
-                                <tr><td>@a.Name</td><td>@a.Total</td> <td>@a.OnTime</td><td>@a.Pending</td><td>@a.Overdue</td><td><span class="pill pill-purple">@Percent(a.OnTime, a.Total)%</span></td></tr>
+                                <tr>
+                                    <td>@a.Name</td>
+                                    <td>@a.Total</td>
+                                    <td>@a.OnTime</td>
+                                    <td>@a.Pending</td>
+                                    <td>@a.Overdue</td>
+                                    <td><span class="pill pill-purple">@Percent(a.OnTime, a.Total)%</span></td>
+                                </tr>
                             }
                         </tbody>
                     </table>
                 </div>
             </div>
 
-            <div class="dash-card table-card table-gap">
-                <div class="table-header"><div><h3>👤 Detalle individual</h3><p>Tareas registradas, cumplimiento y vencimientos por empleado.</p></div><span class="small-badge">@TareasPersonas.Count() personas</span></div>
-                <div class="table-scroll">
-                    <table>
-                        <thead><tr><th>Empleado</th><th>Área</th><th>Registradas</th><th>En fecha</th><th>Pendientes</th><th>Vencidas</th><th>Cumplimiento</th></tr></thead>
-                        <tbody>
-                            @foreach (var p in TareasPersonas)
-                            {
-                                <tr><td>@p.Nombre</td><td>@p.Area</td><td>@p.Registradas</td><td>@p.EnFecha</td><td>@p.Pendientes</td><td>@p.Vencidas</td><td><span class="pill pill-purple">@p.Cumplimiento.ToString("0.#")%</span></td></tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+        <div class="dash-card table-card table-gap">
+            <div class="table-header">
+                <div><h3>👤 Detalle individual</h3><p>Tareas registradas, cumplimiento y vencimientos por empleado.</p></div>
+                <span class="small-badge">@TareasPersonas.Count() personas</span>
             </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Clave</th>
+                            <th>Empleado</th>
+                            <th>Área</th>
+                            <th>Registradas</th>
+                            <th>En fecha</th>
+                            <th>Pendientes</th>
+                            <th>Vencidas</th>
+                            <th>Cumplimiento</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in TareasPersonas)
+                        {
+                            <tr>
+                                <td>@p.Clave</td>
+                                <td>@p.Nombre</td>
+                                <td>@p.Area</td>
+                                <td>@p.Registradas</td>
+                                <td>@p.EnFecha</td>
+                                <td>@p.Pendientes</td>
+                                <td>@p.Vencidas</td>
+                                <td><span class="pill pill-purple">@p.Cumplimiento.ToString("0.#")%</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
         </section>
 
 
@@ -564,11 +611,12 @@
                 <div class="table-header"><div><h3>👤 Detalle individual</h3><p>Registro y cumplimiento de autoevaluación por empleado.</p></div><span class="small-badge">@AeExpected personas</span></div>
                 <div class="table-scroll">
                     <table>
-                        <thead><tr> <th>Empleado</th><th>Área</th><th>Cumplimiento</th></tr></thead>
+                        <thead><tr><th>Clave</th><th>Empleado</th><th>Área</th><th>Cumplimiento</th></tr></thead>
                         <tbody>
                             @foreach (var p in AeTabla)
                             {
                                 <tr>
+                                    <td>@AeClave(p)</td>
                                     <td>@AeNombre(p)</td>
                                     <td>@AeArea(p)</td>
                                     <td>@AeCump(p).ToString("0.#")%</td>
@@ -581,83 +629,412 @@
         </section>
 
         <!-- 05 SERVICIO -->
+
         <section class="dash-section">
+
+            <!-- ENCABEZADO -->
             <div class="section-heading">
                 <div class="section-number">05</div>
-                <div><h2>🤝 Bloque de Servicio al cliente</h2><p>Horas planeadas contra reales, servicios, actividades y reprogramaciones.</p></div>
+
+                <div>
+                    <h2>🤝 Bloque de Servicio al cliente</h2>
+                    <p>Horas planeadas contra reales, servicios, actividades y reprogramaciones.</p>
+                </div>
             </div>
+         
             @if (HayFiltro)
             {
-                <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
+                <div class="filter-summary">
+                    🔎 Vista filtrada · @ResumenFiltro
+                </div>
             }
-            <div class="metric-grid four">
-                <div class="metric-card"><div class="metric-label">🕒 Horas planeadas</div><div class="metric-value">@ClientPlanned h</div></div>
-                <div class="metric-card"><div class="metric-label">⏱️ Horas reales</div><div class="metric-value">@ClientReal h</div></div>
-                <div class="metric-card"><div class="metric-label">↕ Desviación</div><div class="metric-value">@(ClientVariance >= 0 ? "+" : "")@ClientVariance%</div><div class="metric-detail orange">real vs planeado</div></div>
-                <div class="metric-card"><div class="metric-label">🔁 Reprogramaciones</div><div class="metric-value">@ClientRescheduled</div><div class="metric-detail red">actividades movidas</div></div>
-            </div>
 
-            <div class="two-columns client-columns">
-                <div class="dash-card chart-card">
-                    <div class="chart-title"><span>📊</span><div><h3>Planeado vs real por servicio</h3><p>Detecta servicios que consumen más tiempo del previsto.</p></div></div>
-                    @foreach (var service in ClientServices)
-                    {
-                        var planned = SelectedPerson != null ? (int)Math.Round(service.Planned * (double)TotalClientActivities / DashClientActivities) : Active.Area != "" ? (int)Math.Round(service.Planned * ScopeFactor) : service.Planned;
-                        var real = SelectedPerson != null ? (int)Math.Round(service.Real * (double)TotalClientActivities / DashClientActivities) : Active.Area != "" ? (int)Math.Round(service.Real * ScopeFactor) : service.Real;
-                        <div class="service-row">
-                            <div class="service-name">@service.Name</div>
-                            <div class="service-bars">
-                                <div class="service-bar planned" style="@WidthStyle(planned, 350)">P @planned</div>
-                                <div class="service-bar real" style="@WidthStyle(real, 350)">R @real</div>
+            @if (CargandoServicioCliente)
+            {
+                <div class="dash-card">
+                    Cargando información de Servicio al Cliente...
+                </div>
+            }
+            else if (!string.IsNullOrWhiteSpace(ErrorServicioCliente))
+            {
+                <div class="dash-card">
+                    <p class="text-danger">@ErrorServicioCliente</p>
+                </div>
+            }
+            else
+            {
+                <!-- =====================================
+                     1. INDICADORES PRINCIPALES
+                ====================================== -->
+
+                <div class="metric-grid four">
+
+                    <div class="metric-card">
+                        <div class="metric-label">
+                            🕒 Horas planeadas
+                        </div>
+
+                        <div class="metric-value">
+                            @DashboardCliente.Resumen.HorasPlaneadas.ToString("N2") h
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-label">
+                            ⏱️ Horas reales
+                        </div>
+
+                        <div class="metric-value">
+                            @DashboardCliente.Resumen.HorasReales.ToString("N2") h
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-label">
+                            ↕ Desviación
+                        </div>
+
+                        <div class="metric-value">
+                            @(DashboardCliente.Resumen.Desviacion >= 0 ? "+" : "")
+                            @DashboardCliente.Resumen.Desviacion.ToString("N2")%
+                        </div>
+
+                        <div class="metric-detail orange">
+                            @FormatearConSigno(DashboardCliente.Resumen.DesviacionHoras) h
+                            real vs planeado
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-label">
+                            🔁 Reprogramaciones
+                        </div>
+
+                        <div class="metric-value">
+                            @DashboardCliente.Resumen.Reprogramaciones
+                        </div>
+
+                        <div class="metric-detail red">
+                            actividades movidas
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- =====================================
+                     2. SERVICIOS Y EMPRESAS
+                ====================================== -->
+
+                <div class="two-columns client-columns">
+
+                    <!-- PLANEADO VS REAL POR SERVICIO -->
+
+                    <div class="dash-card chart-card">
+
+                        <div class="chart-title">
+                            <span>📊</span>
+
+                            <div>
+                                <h3>Planeado vs real por servicio</h3>
+                                <p>Detecta servicios que consumen más tiempo del previsto.</p>
                             </div>
                         </div>
-                    }
-                    <div class="service-legend"><span><i class="legend-dot planned-bg"></i>Planeado</span><span><i class="legend-dot real-bg"></i>Real</span></div>
-                </div>
 
-                <div class="dash-card chart-card">
-                    <div class="chart-title"><span>🏷️</span><div><h3>Empresas con mayor carga</h3><p>Horas reales registradas.</p></div></div>
-                    @foreach (var company in ClientCompanies)
-                    {
-                        var hours = SelectedPerson != null ? (int)Math.Round(company.Hours * (double)TotalClientActivities / DashClientActivities) : Active.Area != "" ? (int)Math.Round(company.Hours * ScopeFactor) : company.Hours;
-                        <div class="company-row">
-                            <div class="company-head"><span>@company.Name</span><b>@hours h</b></div>
-                            <div class="progress"><div class="progress-fill" style="@BarStyle(hours / 148.0 * 100, company == ClientCompanies.First() ? "#7f83d9" : "#b8bcc8")"></div></div>
+                        <div class="service-list-scroll">
+
+                            @foreach (var service in DashboardCliente.Servicios
+                                                    .OrderByDescending(s => Math.Max(s.Planeadas, s.Reales)))
+                            {
+                                <div class="service-comparison-row">
+
+                                    <div class="service-comparison-name">
+                                        @service.Servicio
+                                    </div>
+
+                                    <div class="service-measure">
+
+                                        <span class="service-measure-label">
+                                            Planeado
+                                        </span>
+
+                                        <div class="service-track">
+                                            <div class="service-fill planned-fill"
+                                                 style="@ClientWidthStyle(service.Planeadas, MaxHorasServicios)">
+                                            </div>
+                                        </div>
+
+                                        <strong class="service-measure-value">
+                                            @service.Planeadas.ToString("N2") h
+                                        </strong>
+
+                                    </div>
+
+                                    <div class="service-measure">
+
+                                        <span class="service-measure-label">
+                                            Real
+                                        </span>
+
+                                        <div class="service-track">
+                                            <div class="service-fill real-fill"
+                                                 style="@ClientWidthStyle(service.Reales, MaxHorasServicios)">
+                                            </div>
+                                        </div>
+
+                                        <strong class="service-measure-value">
+                                            @service.Reales.ToString("N2") h
+                                        </strong>
+
+                                    </div>
+
+                                </div>
+                            }
+
+                            @if (!DashboardCliente.Servicios.Any())
+                            {
+                                <p>No hay servicios para los filtros seleccionados.</p>
+                            }
+
                         </div>
-                    }
-                </div>
-            </div>
 
-            <div class="dash-card table-card table-gap">
-                <div class="table-header"><div><h3>🏢 Comparación por área</h3><p>Horas planeadas, reales y reprogramaciones.</p></div></div>
-                <div class="table-scroll">
-                    <table>
-                        <thead><tr><th>Área</th><th>Planeadas</th><th>Reales</th><th>Desviación</th><th>Reprogramadas</th></tr></thead>
-                        <tbody>
-                            @foreach (var a in FilteredClientAreas)
-                            {
-                                <tr><td>@a.Name</td><td>@a.Planned h</td><td>@a.Real h</td><td>@a.Variance h</td><td>@a.Rescheduled</td></tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                        <div class="service-legend">
+                            <span>
+                                <i class="legend-dot planned-bg"></i>
+                                Planeado
+                            </span>
 
-            <div class="dash-card table-card table-gap">
-                <div class="table-header"><div><h3>👤 Detalle individual</h3><p>Carga de servicio registrada por empleado.</p></div></div>
-                <div class="table-scroll">
-                    <table>
-                        <thead><tr><th>Empleado</th><th>Área</th><th>Horas</th><th>Actividades</th><th>Índice de agenda</th></tr></thead>
-                        <tbody>
-                            @foreach (var p in PeopleRows)
+                            <span>
+                                <i class="legend-dot real-bg"></i>
+                                Real
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <!-- EMPRESAS CON MAYOR CARGA -->
+
+                    <div class="dash-card chart-card">
+
+                        <div class="chart-title">
+                            <span>🏷️</span>
+
+                            <div>
+                                <h3>Empresas con mayor carga</h3>
+                                <p>Horas asignadas contra horas reales registradas.</p>
+                            </div>
+                        </div>
+
+                        <div class="service-list-scroll">
+
+                            @foreach (var company in DashboardCliente.Empresas)
                             {
-                                //<tr><td>@p.Name</td><td>@AreaShort(p.AreaId)</td><td>@Math.Round(p.ClientActivities * 5.9) h</td><td>@p.ClientActivities</td><td>@p.Index%</td></tr>
+                                <div class="company-comparison-row">
+
+                                    <div class="company-comparison-name">
+                                        @company.Empresa
+                                    </div>
+
+                                    <div class="service-measure">
+
+                                        <span class="service-measure-label">
+                                            Planeado
+                                        </span>
+
+                                        <div class="service-track">
+                                            <div class="service-fill planned-fill"
+                                                 style="@ClientWidthStyle(company.HorasPlaneadas, MaxHorasEmpresas)">
+                                            </div>
+                                        </div>
+
+                                        <strong class="service-measure-value">
+                                            @company.HorasPlaneadas.ToString("N2") h
+                                        </strong>
+
+                                    </div>
+
+                                    <div class="service-measure">
+
+                                        <span class="service-measure-label">
+                                            Real
+                                        </span>
+
+                                        <div class="service-track">
+                                            <div class="service-fill real-fill"
+                                                 style="@ClientWidthStyle(company.HorasReales, MaxHorasEmpresas)">
+                                            </div>
+                                        </div>
+
+                                        <strong class="service-measure-value">
+                                            @company.HorasReales.ToString("N2") h
+                                        </strong>
+
+                                    </div>
+
+                                </div>
                             }
-                        </tbody>
-                    </table>
+
+                            @if (!DashboardCliente.Empresas.Any())
+                            {
+                                <p>No hay empresas para los filtros seleccionados.</p>
+                            }
+
+                        </div>
+
+                        <div class="service-legend">
+                            <span>
+                                <i class="legend-dot planned-bg"></i>
+                                Planeado
+                            </span>
+
+                            <span>
+                                <i class="legend-dot real-bg"></i>
+                                Real
+                            </span>
+                        </div>
+
+                    </div>
+
                 </div>
-            </div>
+
+
+                <!-- =====================================
+                     3. COMPARACION POR AREA
+                ====================================== -->
+
+                <div class="dash-card table-card table-gap">
+
+                    <div class="table-header">
+                        <div>
+                            <h3>🏢 Comparación por área</h3>
+                            <p>Horas planeadas, reales y reprogramaciones.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-scroll">
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Área</th>
+                                    <th>Planeadas</th>
+                                    <th>Reales</th>
+                                    <th>Desviación</th>
+                                    <th>Reprogramadas</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                @foreach (var a in DashboardCliente.Areas.Where(a => a.IdArea > 0))
+                                {
+                                    <tr>
+                                        <td>@a.Area</td>
+
+                                        <td>
+                                            @a.HorasPlaneadas.ToString("N2") h
+                                        </td>
+
+                                        <td>
+                                            @a.HorasReales.ToString("N2") h
+                                        </td>
+
+                                        <td>
+                                            @FormatearConSigno(a.DesviacionHoras) h
+                                        </td>
+
+                                        <td>@a.Reprogramaciones</td>
+                                    </tr>
+                                }
+
+                                @if (!DashboardCliente.Areas.Any())
+                                {
+                                    <tr>
+                                        <td colspan="5">
+                                            No hay información de áreas.
+                                        </td>
+                                    </tr>
+                                }
+
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =====================================
+                     4. DETALLE INDIVIDUAL
+                ====================================== -->
+
+                <div class="dash-card table-card table-gap">
+
+                    <div class="table-header">
+                        <div>
+                            <h3>👤 Detalle individual</h3>
+                            <p>Carga de servicio registrada por empleado.</p>
+                        </div>
+                        <span class="small-badge" style="background:#e0e7ff; color:#3730a3; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">@TablaEmpleadosCalculada.Count() empleados mostrados</span>
+                    </div>
+
+                    <!-- TABLA -->
+
+                    <div class="table-scroll">
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Clave</th>
+                                    <th>Empleado</th>
+                                    <th>Área</th>
+                                    <th>Horas</th>
+                                    <th>Actividades</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                @foreach (var p in DashboardCliente.Empleados)
+                                {
+                                    <tr>
+                                        <td>@p.ClavePersonal</td>
+
+                                        <td>@p.Empleado</td>
+
+                                        <td>@p.Area</td>
+
+                                        <td>
+                                            @p.HorasTotales.ToString("N2") h
+                                        </td>
+
+                                        <td>@p.TotalActividades</td>
+                                    </tr>
+                                }
+
+                                @if (!DashboardCliente.Empleados.Any())
+                                {
+                                    <tr>
+                                        <td colspan="4">
+                                            No hay empleados para los filtros seleccionados.
+                                        </td>
+                                    </tr>
+                                }
+
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </div>
+
+            }
+
         </section>
+
+
+
     </div>
 </div>
 
@@ -689,6 +1066,7 @@
     Norm((s ?? "").Split('\\').Last());
     private Dictionary<int, AdopcionEmpleadoDTO> AdopcionPorId = new();
     private DashboardOrdenTrabajoDTO DashboardData { get; set; } = new();
+    private List<EmpleadoPerfilDTO> _empleadosPerfiles = new();
 
     private Dictionary<string, (string Nombre, string Area)> AliasPorUsuario = new();
 
@@ -770,36 +1148,96 @@
         ))
         .OrderBy(a => a.Name);
 
-    private record FilaPersona(string Nombre, string Area,
-    int Registradas, int EnFecha, int Pendientes, int Vencidas, double Cumplimiento);
+    private record FilaPersona(int Clave,string Nombre,string Area,int Registradas,int EnFecha,int Pendientes,int Vencidas,double Cumplimiento);
 
     private IEnumerable<FilaPersona> TareasPersonas =>
-    TareasDuracionFiltradas
-        .Where(TareaResuelta)
-        .GroupBy(t => Norm(NombreDeTarea(t)))
-        .Select(g =>
+TareasDuracionFiltradas
+    .Where(TareaResuelta)
+    .GroupBy(t => !string.IsNullOrWhiteSpace(t.EmpleadoNombre)
+        ? Norm(t.EmpleadoNombre)
+        : Norm(NombreDeTarea(t)))
+    .Select(g =>
+    {
+        var first = g.First();
+
+        string nombreCompleto = !string.IsNullOrWhiteSpace(NombreDeTarea(first))
+            ? NombreDeTarea(first).Trim().ToUpper()
+            : first.EmpleadoNombre.Trim().ToUpper();
+
+        int claveReal = g.Select(x => x.ClavePersonal).FirstOrDefault(c => c > 0);
+
+        if (claveReal <= 0 && EmpleadosPorId != null)
         {
-            var first = g.First();
+            claveReal = g
+                .Where(x => x.EmpleadoId > 0 && EmpleadosPorId.TryGetValue(x.EmpleadoId, out var emp) && emp.ClavePersonal > 0)
+                .Select(x => EmpleadosPorId[x.EmpleadoId].ClavePersonal)
+                .FirstOrDefault();
+        }
 
-            int enFecha = g.Count(t => t.Completada && t.DiasRecorridos == 0);
-            int pendientes = g.Count(t => !t.Completada && t.DiasRecorridos == 0);
-            int vencidas = g.Count(t => t.DiasRecorridos > 0);
-            int registradas = enFecha + pendientes + vencidas;
+        if (claveReal <= 0)
+        {
+            int clavePerfil = ObtenerClaveEmpleado(first, nombreCompleto);
+            if (clavePerfil > 0)
+            {
+                claveReal = clavePerfil;
+            }
+        }
 
-            return new FilaPersona(
-                NombreDeTarea(first),
-                AreaDeTarea(first),
-                registradas,
-                enFecha,
-                pendientes,
-                vencidas,
-                registradas == 0 ? 0 : Math.Round(enFecha * 100.0 / registradas, 1)
-            );
-        })
-        .OrderBy(f => f.Nombre);
+        int registradas = g.Count();
+
+        int enFecha = g.Count(t =>
+            t.Completada &&
+            (
+                (t.FechaCompletada.HasValue && t.FechaFin.HasValue && t.FechaCompletada.Value <= t.FechaFin.Value) ||
+                (!t.FechaCompletada.HasValue && t.DiasRecorridos <= 0)
+            ));
+
+        int pendientes = g.Count(t => !t.Completada);
+        int vencidas = g.Count(t => !t.Completada && t.DiasRecorridos > 0);
+
+        double cumplimiento = registradas == 0
+            ? 0
+            : Math.Round(enFecha * 100.0 / registradas, 1);
+
+        return new FilaPersona(
+            claveReal,
+            nombreCompleto,
+            AreaDeTarea(first),
+            registradas,
+            enFecha,
+            pendientes,
+            vencidas,
+            cumplimiento
+        );
+    })
+    .OrderBy(f => f.Nombre);
 
     private static string ClaveDeTarea(TareaDuracionDTO t) =>
     (t.EmpleadoNombre ?? "").Replace("Empleado ID:", "").Trim();
+
+    private int AeClave(TotalAutoevaluacionesDTO p)
+    {
+        if (p == null) return 0;
+
+        // 1. Buscar en EmpleadosPorId
+        if (p.Id > 0 && EmpleadosPorId != null && EmpleadosPorId.TryGetValue(p.Id, out var emp) && emp.ClavePersonal > 0)
+        {
+            return emp.ClavePersonal;
+        }
+
+        // 2. Respaldo por nombre en _empleadosPerfiles
+        string nombreRef = AeNombre(p);
+        if (_empleadosPerfiles != null && !string.IsNullOrWhiteSpace(nombreRef))
+        {
+            var perfil = _empleadosPerfiles.FirstOrDefault(x =>
+                !string.IsNullOrWhiteSpace(x.Nombre) && Norm(x.Nombre) == Norm(nombreRef));
+
+            if (perfil != null && perfil.Clave > 0)
+                return perfil.Clave;
+        }
+
+        return 0;
+    }
 
     private string AeNombre(TotalAutoevaluacionesDTO p)
     {
@@ -904,8 +1342,38 @@
 
     private int TaskOverdue => DelayBuckets.Sum(b => b.Value);
     private int TaskOnTime => Math.Max(0, TaskTotal - TaskPending - TaskOverdue);
-    private double PorcentajeDiasRecorridos =>
-        TaskTotal == 0 ? 0 : Math.Round((double)TaskDays / TaskTotal * 100, 1);
+    private double PorcentajeDiasRecorridos
+    {
+        get
+        {
+            if (TaskTotal == 0) return 0;
+
+            int tareasRecorridas = TareasDuracionFiltradas
+                .Where(TareaResuelta)
+                .Count(t => t.DiasRecorridos > 0);
+
+            return Math.Round((double)tareasRecorridas / TaskTotal * 100, 1);
+        }
+    }
+
+    private int ObtenerClaveEmpleado(TareaDuracionDTO tarea, string nombreCompleto)
+    {
+        if (_empleadosPerfiles != null)
+        {
+            var perfil = _empleadosPerfiles.FirstOrDefault(p =>
+                !string.IsNullOrWhiteSpace(p.Nombre) &&
+                (Norm(p.Nombre) == Norm(nombreCompleto) ||
+                 Norm(p.Nombre) == Norm(tarea.EmpleadoNombre)));
+
+            if (perfil != null && perfil.Clave > 0)
+                return perfil.Clave;
+        }
+
+        if (tarea.EmpleadoId > 0 && EmpleadosPorId.TryGetValue(tarea.EmpleadoId, out var emp) && emp.ClavePersonal > 0)
+            return emp.ClavePersonal;
+
+        return 0;
+    }
 
     private List<DelayBucket> DelayBuckets
     {
@@ -1081,9 +1549,28 @@
             return new AreaRow(a.Id, a.Name, a.Short, a.Color, people.Count, active, people.Count == 0 ? 0 : (int)Math.Round(active * 100.0 / people.Count));
         }).Where(a => string.IsNullOrWhiteSpace(Active.Area) || a.Id == Active.Area);
 
+    private IEnumerable<TaskArea> TaskAreasCalculadas =>
+    TareasPersonas
+        .GroupBy(p => Norm(p.Area))
+        .Select(g =>
+        {
+            string nombreArea = g.Select(x => x.Area)
+                .FirstOrDefault(a => !string.IsNullOrWhiteSpace(a))?
+                .Trim() ?? "SIN CLASIFICAR";
+
+            int total = g.Sum(x => x.Registradas);
+            int onTime = g.Sum(x => x.EnFecha);
+            int pending = g.Sum(x => x.Pendientes);
+            int overdue = g.Sum(x => x.Vencidas);
+
+            return new TaskArea(nombreArea, total, onTime, pending, overdue);
+        })
+        .OrderBy(a => a.Name);
+
     private IEnumerable<TaskArea> FilteredTaskAreas =>
-    TaskAreas.Where(a => AreaActivaNombre == null ||
-        string.Equals(a.Name, AreaActivaNombre, StringComparison.OrdinalIgnoreCase));
+        TaskAreasCalculadas.Where(a =>
+            AreaActivaNombre == null ||
+            string.Equals(a.Name, AreaActivaNombre, StringComparison.OrdinalIgnoreCase));
 
     // private IEnumerable<OrderArea> FilteredOrderAreas =>
     //     OrderAreas.Where(a => string.IsNullOrWhiteSpace(Active.Area) || a.Name == AreaShort(Active.Area));
@@ -1136,6 +1623,15 @@
 
             await CargarAutoevaluacionesPorPeriodoAsync();
             await CargarDashboardOrdenesAsync(2026, 1, 12, null, null);
+            // Cargar dashboard de Servicio al Cliente
+await CargarDashboardServicioClienteAsync(
+    Active.Year,
+    Active.MonthFrom,
+    Active.MonthTo,
+    Active.Area,
+    Active.Person
+);
+            _empleadosPerfiles = await PerfilesService.GetEmpleadosPerfiles();
             var m = TaskDuracionList.FirstOrDefault();
 
             var resumenAe = await AutoevaluacionService.ObtenerResumenAutoevaluacionAsync();
@@ -1386,7 +1882,14 @@
             CargarAdopcionAsync(Active.Year, Active.MonthFrom, Active.MonthTo, Active.Area, Active.Person),
             CargarAutoevaluacionesPorPeriodoAsync(),
             CargarTareasPeriodoAsync(),
-            CargarDashboardOrdenesAsync(anio, mStart, mEnd, Active.Area, Active.Person) // <-- NUEVO
+            CargarDashboardOrdenesAsync(anio, mStart, mEnd, Active.Area, Active.Person),// <-- NUEVO
+       CargarDashboardServicioClienteAsync(
+            Active.Year,
+            Active.MonthFrom,
+            Active.MonthTo,
+            Active.Area,
+            Active.Person
+        )
         );
     }
     private async Task ClearFilters()
@@ -1408,7 +1911,14 @@
                 Active.Person),
 
             CargarTareasPeriodoAsync(),
-            CargarDashboardOrdenesAsync(2026, null, null, null, null) // <-- NUEVO
+            CargarDashboardOrdenesAsync(2026, null, null, null, null) ,// <-- NUEVO
+             CargarDashboardServicioClienteAsync(
+            Active.Year,
+            Active.MonthFrom,
+            Active.MonthTo,
+            Active.Area,
+            Active.Person
+        )
         );
     }
     private async Task CargarDashboardOrdenesAsync(
@@ -1669,4 +2179,168 @@
             return empleado?.ClavePersonal.ToString();
         }
     }
+    
+    // =============================================
+    // DASHBOARD SERVICIO AL CLIENTE
+    // =============================================
+
+    private DashboardServicioClienteDto DashboardCliente { get; set; } = new();
+
+    private bool CargandoServicioCliente { get; set; }
+
+    private string ErrorServicioCliente { get; set; } = string.Empty;
+
+
+    // =============================================
+    // MAXIMOS PARA LAS GRAFICAS
+    // =============================================
+
+    private decimal MaxHorasServicios =>
+        DashboardCliente.Servicios
+            .SelectMany(s => new[] { s.Planeadas, s.Reales })
+            .DefaultIfEmpty(0m)
+            .Max();
+
+
+    private decimal MaxHorasEmpresas =>
+        DashboardCliente.Empresas
+            .SelectMany(e => new[] { e.HorasPlaneadas, e.HorasReales })
+            .DefaultIfEmpty(0m)
+            .Max();
+
+
+    // =============================================
+    // FORMATO DE BARRAS
+    // =============================================
+
+    private static string ClientWidthStyle(
+        decimal valor,
+        decimal maximo)
+    {
+        double porcentaje = maximo <= 0
+            ? 0
+            : (double)(valor / maximo) * 100;
+
+        porcentaje = Math.Clamp(porcentaje, 0, 100);
+
+        return $"width:{porcentaje.ToString("0.##", CultureInfo.InvariantCulture)}%;";
+    }
+
+
+    // =============================================
+    // FORMATO DE DESVIACION
+    // =============================================
+
+    private static string FormatearConSigno(decimal valor)
+    {
+        if (valor > 0)
+            return "+" + valor.ToString("N2");
+
+        if (valor < 0)
+            return "-" + Math.Abs(valor).ToString("N2");
+
+        return "0.00";
+    }
+
+
+    // =============================================
+    // CARGAR INFORMACION DEL DASHBOARD
+    // =============================================
+
+    private async Task CargarDashboardServicioClienteAsync(
+        string year,
+        string monthFrom,
+        string monthTo,
+        string areaFilter,
+        string personFilter)
+    {
+        try
+        {
+            CargandoServicioCliente = true;
+            ErrorServicioCliente = string.Empty;
+
+            // 1. AÑO
+            int? anio = int.TryParse(year, out var y)
+                ? y
+                : null;
+
+            // 2. PERIODO DESDE
+            int? periodoDesde = int.TryParse(monthFrom, out var md)
+                ? md
+                : null;
+
+            // 3. PERIODO HASTA
+            int? periodoHasta = int.TryParse(monthTo, out var mh)
+                ? mh
+                : null;
+
+            // 4. VALIDAR PERIODOS
+            if (periodoDesde.HasValue &&
+                periodoHasta.HasValue &&
+                periodoDesde.Value > periodoHasta.Value)
+            {
+                throw new InvalidOperationException(
+                    "El periodo inicial no puede ser mayor al periodo final.");
+            }
+
+            if ((periodoDesde.HasValue &&
+                 (periodoDesde.Value < 1 || periodoDesde.Value > 12)) ||
+                (periodoHasta.HasValue &&
+                 (periodoHasta.Value < 1 || periodoHasta.Value > 12)))
+            {
+                throw new InvalidOperationException(
+                    "Los periodos deben estar entre 1 y 12.");
+            }
+
+            // 5. OBTENER NUMERO DE PERSONAL
+            int? idPersonal = null;
+
+            if (!string.IsNullOrWhiteSpace(personFilter))
+            {
+                var empleado = Empleados.FirstOrDefault(e =>
+                    Norm(e.Nombre) == Norm(personFilter));
+
+                if (empleado == null || empleado.ClavePersonal <= 0)
+                {
+                    throw new InvalidOperationException(
+                        $"No se encontró el número de personal de {personFilter}.");
+                }
+
+                idPersonal = empleado.ClavePersonal;
+            }
+
+            // 6. CONSTRUIR FILTROS
+            var filtros = new FiltroDashboardServicioClienteDto
+            {
+                Anio = anio,
+                PeriodoDesde = periodoDesde,
+                PeriodoHasta = periodoHasta,
+
+                IdArea = string.IsNullOrWhiteSpace(areaFilter)
+                    ? null
+                    : areaFilter.Trim(),
+
+                IdPersonal = idPersonal
+            };
+
+            // 7. CONSULTAR API
+            var resultado =
+                await DashboardServicioClienteApi.ObtenerDashboardAsync(filtros);
+
+            // 8. ACTUALIZAR INFORMACION
+            DashboardCliente = resultado;
+        }
+        catch (Exception ex)
+        {
+            ErrorServicioCliente =
+                $"No se pudo cargar Servicio al Cliente: {ex.Message}";
+
+            Console.WriteLine(ErrorServicioCliente);
+        }
+        finally
+        {
+            CargandoServicioCliente = false;
+        }
+    }
+
 }
