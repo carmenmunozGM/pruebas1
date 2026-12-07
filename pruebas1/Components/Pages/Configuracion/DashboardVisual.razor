@@ -9,8 +9,7 @@
 @inject TareasDuracionService TareasDuracionService
 @inject AutoevaluacionService AutoevaluacionService
 @inject DashboardOrdenesService DashboardService
-@inject PerfilesService PerfilesService
-@inject DashboardServicioClienteService DashboardServicioClienteApi
+
 @using APIProyectoSPEC.DTOs
 
 <div class="dashboard-shell">
@@ -1160,57 +1159,22 @@ TareasDuracionFiltradas
     {
         var first = g.First();
 
-        string nombreCompleto = !string.IsNullOrWhiteSpace(NombreDeTarea(first))
-            ? NombreDeTarea(first).Trim().ToUpper()
-            : first.EmpleadoNombre.Trim().ToUpper();
+            int enFecha = g.Count(t => t.Completada && t.DiasRecorridos == 0);
+            int pendientes = g.Count(t => !t.Completada && t.DiasRecorridos == 0);
+            int vencidas = g.Count(t => t.DiasRecorridos > 0);
+            int registradas = enFecha + pendientes + vencidas;
 
-        int claveReal = g.Select(x => x.ClavePersonal).FirstOrDefault(c => c > 0);
-
-        if (claveReal <= 0 && EmpleadosPorId != null)
-        {
-            claveReal = g
-                .Where(x => x.EmpleadoId > 0 && EmpleadosPorId.TryGetValue(x.EmpleadoId, out var emp) && emp.ClavePersonal > 0)
-                .Select(x => EmpleadosPorId[x.EmpleadoId].ClavePersonal)
-                .FirstOrDefault();
-        }
-
-        if (claveReal <= 0)
-        {
-            int clavePerfil = ObtenerClaveEmpleado(first, nombreCompleto);
-            if (clavePerfil > 0)
-            {
-                claveReal = clavePerfil;
-            }
-        }
-
-        int registradas = g.Count();
-
-        int enFecha = g.Count(t =>
-            t.Completada &&
-            (
-                (t.FechaCompletada.HasValue && t.FechaFin.HasValue && t.FechaCompletada.Value <= t.FechaFin.Value) ||
-                (!t.FechaCompletada.HasValue && t.DiasRecorridos <= 0)
-            ));
-
-        int pendientes = g.Count(t => !t.Completada);
-        int vencidas = g.Count(t => !t.Completada && t.DiasRecorridos > 0);
-
-        double cumplimiento = registradas == 0
-            ? 0
-            : Math.Round(enFecha * 100.0 / registradas, 1);
-
-        return new FilaPersona(
-            claveReal,
-            nombreCompleto,
-            AreaDeTarea(first),
-            registradas,
-            enFecha,
-            pendientes,
-            vencidas,
-            cumplimiento
-        );
-    })
-    .OrderBy(f => f.Nombre);
+            return new FilaPersona(
+                NombreDeTarea(first),
+                AreaDeTarea(first),
+                registradas,
+                enFecha,
+                pendientes,
+                vencidas,
+                registradas == 0 ? 0 : Math.Round(enFecha * 100.0 / registradas, 1)
+            );
+        })
+        .OrderBy(f => f.Nombre);
 
     private static string ClaveDeTarea(TareaDuracionDTO t) =>
     (t.EmpleadoNombre ?? "").Replace("Empleado ID:", "").Trim();
@@ -1623,15 +1587,6 @@ TareasDuracionFiltradas
 
             await CargarAutoevaluacionesPorPeriodoAsync();
             await CargarDashboardOrdenesAsync(2026, 1, 12, null, null);
-            // Cargar dashboard de Servicio al Cliente
-await CargarDashboardServicioClienteAsync(
-    Active.Year,
-    Active.MonthFrom,
-    Active.MonthTo,
-    Active.Area,
-    Active.Person
-);
-            _empleadosPerfiles = await PerfilesService.GetEmpleadosPerfiles();
             var m = TaskDuracionList.FirstOrDefault();
 
             var resumenAe = await AutoevaluacionService.ObtenerResumenAutoevaluacionAsync();
