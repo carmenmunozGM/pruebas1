@@ -70,6 +70,11 @@
     flex-direction: column;
     gap: 32px;
 }
+.modo-descripcion {
+    margin: 8px 0 16px;
+    font-size: 30px;
+    color: #a78bfa;
+}
 
 .perfiles-container {
     background: white;
