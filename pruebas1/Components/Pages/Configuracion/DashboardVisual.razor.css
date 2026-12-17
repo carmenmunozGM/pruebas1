@@ -1264,3 +1264,81 @@ tbody tr:hover {
         top: 0;
         z-index: 2;
     }
+
+
+/* Fondo general y textos del Dashboard en modo oscuro */
+body.dark-mode .dashboard-shell,
+body[data-theme="dark"] .dashboard-shell,
+[data-theme="dark"] .dashboard-shell,
+.dark-mode .dashboard-shell {
+    background-color: #121212 !important;
+    color: #f5f5f5 !important;
+}
+
+    /* Tarjetas principales, filtros y métricas */
+    body.dark-mode .dashboard-shell .dash-card,
+    body[data-theme="dark"] .dashboard-shell .dash-card,
+    [data-theme="dark"] .dashboard-shell .dash-card,
+    .dark-mode .dashboard-shell .dash-card,
+    body.dark-mode .dashboard-shell .metric-card,
+    body[data-theme="dark"] .dashboard-shell .metric-card,
+    [data-theme="dark"] .dashboard-shell .metric-card,
+    .dark-mode .dashboard-shell .metric-card {
+        background-color: #262626 !important;
+        border-color: #404040 !important;
+        color: #f5f5f5 !important;
+    }
+
+    /* Títulos y subtítulos */
+    body.dark-mode .dashboard-shell h1,
+    body.dark-mode .dashboard-shell h2,
+    body.dark-mode .dashboard-shell h3,
+    body.dark-mode .dashboard-shell .section-card-title,
+    body[data-theme="dark"] .dashboard-shell h1,
+    body[data-theme="dark"] .dashboard-shell h2,
+    body[data-theme="dark"] .dashboard-shell h3,
+    body[data-theme="dark"] .dashboard-shell .section-card-title,
+    [data-theme="dark"] .dashboard-shell h1,
+    [data-theme="dark"] .dashboard-shell h2,
+    [data-theme="dark"] .dashboard-shell h3,
+    [data-theme="dark"] .dashboard-shell .section-card-title {
+        color: #f5f5f5 !important;
+    }
+
+    body.dark-mode .dashboard-shell p,
+    body.dark-mode .dashboard-shell .muted,
+    body[data-theme="dark"] .dashboard-shell p,
+    body[data-theme="dark"] .dashboard-shell .muted,
+    [data-theme="dark"] .dashboard-shell p,
+    [data-theme="dark"] .dashboard-shell .muted {
+        color: #9ca3af !important;
+    }
+
+    /* Selects e inputs de filtros */
+    body.dark-mode .dashboard-shell .filters-grid select,
+    body[data-theme="dark"] .dashboard-shell .filters-grid select,
+    [data-theme="dark"] .dashboard-shell .filters-grid select,
+    .dark-mode .dashboard-shell .filters-grid select {
+        background-color: #1a1a1a !important;
+        color: #f5f5f5 !important;
+        border-color: #404040 !important;
+    }
+
+    /* Botón secundario (Limpiar) */
+    body.dark-mode .dashboard-shell .btn-secondary,
+    body[data-theme="dark"] .dashboard-shell .btn-secondary,
+    [data-theme="dark"] .dashboard-shell .btn-secondary,
+    .dark-mode .dashboard-shell .btn-secondary {
+        background-color: #1f2937 !important;
+        color: #f5f5f5 !important;
+        border-color: #4b5563 !important;
+    }
+
+    /* Centro de la dona */
+    body.dark-mode .dashboard-shell .donut-inner,
+    body[data-theme="dark"] .dashboard-shell .donut-inner,
+    [data-theme="dark"] .dashboard-shell .donut-inner,
+    .dark-mode .dashboard-shell .donut-inner {
+        background-color: #262626 !important;
+        color: #f5f5f5 !important;
+    }
