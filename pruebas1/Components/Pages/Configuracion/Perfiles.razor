@@ -9,8 +9,8 @@
 
 <div class="perfiles-section">
     <div class="section-header">
-        <h2>Perfiles y Permisos</h2>
-        <p>Gestiona los roles de los empleados y accesos al Archivo Permanente y Dashboard</p>
+        <h2>Perfiles y Permisos @TextoDescripcionModo</h2>
+       <p>Gestiona los roles de los empleados y accesos al Archivo Permanente, Dashboard y Autoevaluación</p> 
     </div>
 
     <div class="search-section">
@@ -25,6 +25,14 @@
                    placeholder="Buscar por nombre o puesto..." />
         </div>
 
+        <!-- LISTA DESPLEGABLE PARA CAMBIAR DE VISTA -->
+        <select class="area-filter" value="@modoActual" @onchange="OnModoChanged">
+            <option value="@ModoVista.Perfiles">Perfil por persona</option>
+            <option value="@ModoVista.ArchivoPermanente">Permisos Archivo Permanente</option>
+            <option value="@ModoVista.Dashboard">Permisos Dashboard</option>
+            <option value="@ModoVista.Autoevaluacion">Permisos Autoevaluación</option>
+        </select>
+
         @if (modoActual == ModoVista.Perfiles)
         {
             <select class="area-filter" @bind="selectedArea">
@@ -35,21 +43,6 @@
                 }
             </select>
         }
-
-        <button class="save-button" style="margin-left: 10px; background-color: @(modoActual == ModoVista.Perfiles ? "#2da549" : "#4543ec");"
-                @onclick="() => CambiarModo(ModoVista.Perfiles)">
-            <span>Perfil por persona</span>
-        </button>
-
-        <button class="save-button" style="margin-left: 10px; background-color: @(modoActual == ModoVista.ArchivoPermanente ? "#2da549" : "#4543ec");"
-                @onclick="() => CambiarModo(ModoVista.ArchivoPermanente)">
-            <span>Permisos Archivo Permanente</span>
-        </button>
-
-        <button class="save-button" style="margin-left: 10px; background-color: @(modoActual == ModoVista.Dashboard ? "#2da549" : "#4543ec");"
-                @onclick="() => CambiarModo(ModoVista.Dashboard)">
-            <span>Permisos Dashboard</span>
-        </button>
     </div>
 
     <div class="perfiles-container">
@@ -59,6 +52,7 @@
             <table class="perfiles-table">
                 <thead>
                     <tr>
+                        <th>Clave</th>
                         <th>Nombre</th>
                         <th>Puesto</th>
                         <th>Tipo de Usuario</th>
@@ -68,6 +62,7 @@
                     @foreach (var (employee, index) in filteredEmployees.Select((emp, idx) => (emp, idx)))
                     {
                         <tr>
+                            <td>@employee.Clave</td>
                             <td>
                                 <div class="employee-info">
                                     <div class="employee-avatar" style="background: @GetAvatarColor(index)">
@@ -150,6 +145,41 @@
                 </tbody>
             </table>
         }
+        else if (modoActual == ModoVista.Autoevaluacion)
+        {
+            <!-- TABLA DE PUESTOS (AUTOEVALUACION) -->
+            <table class="perfiles-table">
+                <thead>
+                    <tr>
+                        <th>Puesto</th>
+                        <th style="text-align: center;">Visualizar</th>
+                        <th style="text-align: center;">Modificar</th>
+                        <th style="text-align: center;">Cargar</th>
+                        <th style="text-align: center;">Eliminar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var puesto in filteredPuestos)
+                    {
+                        <tr>
+                            <td style="font-weight: 500;">@puesto.NombrePuesto</td>
+                            <td style="text-align: center;">
+                                <input type="checkbox" @bind="puesto.VisualizarAutoevaluacion" style="transform: scale(1.5);" />
+                            </td>
+                            <td style="text-align: center;">
+                                <input type="checkbox" @bind="puesto.ModificarAutoevaluacion" style="transform: scale(1.5);" />
+                            </td>
+                            <td style="text-align: center;">
+                                <input type="checkbox" @bind="puesto.CargarAutoevaluacion" style="transform: scale(1.5);" />
+                            </td>
+                            <td style="text-align: center;">
+                                <input type="checkbox" @bind="puesto.EliminarAutoevaluacion" style="transform: scale(1.5);" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
 
         <div class="save-section">
             <button class="save-button" @onclick="HandleSave">
@@ -176,7 +206,8 @@
     {
         Perfiles,
         ArchivoPermanente,
-        Dashboard
+        Dashboard,
+        Autoevaluacion
     }
 
     private ModoVista modoActual = ModoVista.Perfiles;
@@ -200,7 +231,15 @@
     {
         ModoVista.ArchivoPermanente => "Guardar Cambios de Archivo",
         ModoVista.Dashboard => "Guardar Cambios de Dashboard",
+        ModoVista.Autoevaluacion => "Guardar Cambios de Autoevaluación",
         _ => "Guardar Cambios de Perfiles"
+    };
+    private string TextoDescripcionModo => modoActual switch
+    {
+        ModoVista.ArchivoPermanente => "de ARCHIVO PERMANENTE",
+        ModoVista.Dashboard => "de DASHBOARD",
+        ModoVista.Autoevaluacion => "de AUTOEVALUACION",
+        _ => " por Empleado"
     };
 
     protected override async Task OnInitializedAsync()
@@ -216,6 +255,12 @@
         // Limpiamos los filtros al cambiar de vista
         searchName = "";
         selectedArea = "";
+    }
+
+    private void OnModoChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<ModoVista>(e.Value?.ToString(), out var nuevoModo))
+            CambiarModo(nuevoModo);
     }
 
     private async Task<bool> ValidarHora()
@@ -255,9 +300,10 @@
             })
             .ToList();
 
-        // 2. Cargar Puestos (Permisos de Archivo Permanente + Dashboard)
+        // 2. Cargar Puestos (Permisos de Archivo Permanente + Dashboard + Autoevaluación)
         var permisosAPGlobales = await ArchivoPermanenteService.ObtenerTodosLosPermisos();
         var permisosDashboardGlobales = await PerfilesService.GetPermisosDashboard();
+        var permisosAutoevalGlobales = await PerfilesService.GetPermisosAutoevaluacion();
 
         if (permisosAPGlobales != null)
         {
@@ -271,11 +317,22 @@
                 .GroupBy(d => d.Puesto.Trim(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
+            var autoPorClave = (permisosAutoevalGlobales ?? new())
+                .Where(a => !string.IsNullOrWhiteSpace(a.ClavePuesto))
+                .GroupBy(a => a.ClavePuesto.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+            var autoPorNombre = (permisosAutoevalGlobales ?? new())
+                .Where(a => !string.IsNullOrWhiteSpace(a.Puesto))
+                .GroupBy(a => a.Puesto.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
             puestos = permisosAPGlobales.Select(p =>
             {
                 string claveApTrim = (p.ClavePuesto ?? string.Empty).Trim();
                 string nombrePuestoTrim = (p.Puesto ?? string.Empty).Trim();
 
+                // --- Dashboard ---
                 PermisoDashboardDTO? dashMatch = null;
                 if (!string.IsNullOrWhiteSpace(claveApTrim))
                     dashPorClave.TryGetValue(claveApTrim, out dashMatch);
@@ -288,6 +345,18 @@
                     : claveApTrim;
 
                 bool puedeVerDash = dashMatch?.VisualizarDashboard ?? false;
+
+                // --- Autoevaluación ---
+                PermisoAutoevaluacionDTO? autoMatch = null;
+                if (!string.IsNullOrWhiteSpace(claveApTrim))
+                    autoPorClave.TryGetValue(claveApTrim, out autoMatch);
+
+                if (autoMatch == null && !string.IsNullOrWhiteSpace(nombrePuestoTrim))
+                    autoPorNombre.TryGetValue(nombrePuestoTrim, out autoMatch);
+
+                string claveFinalAutoeval = !string.IsNullOrWhiteSpace(autoMatch?.ClavePuesto)
+                    ? autoMatch!.ClavePuesto.Trim()
+                    : claveApTrim;
 
                 return new PuestoInfo
                 {
@@ -303,7 +372,16 @@
                     DescargarOriginal = p.Descargar,
                     EliminarOriginal = p.Eliminar,
                     VisualizarDashboard = puedeVerDash,
-                    VisualizarDashboardOriginal = puedeVerDash
+                    VisualizarDashboardOriginal = puedeVerDash,
+                    ClavePuestoAutoevaluacion = claveFinalAutoeval,
+                    VisualizarAutoevaluacion = autoMatch?.Visualizar ?? false,
+                    ModificarAutoevaluacion = autoMatch?.Modificar ?? false,
+                    CargarAutoevaluacion = autoMatch?.Cargar ?? false,
+                    EliminarAutoevaluacion = autoMatch?.Eliminar ?? false,
+                    VisualizarAutoevaluacionOriginal = autoMatch?.Visualizar ?? false,
+                    ModificarAutoevaluacionOriginal = autoMatch?.Modificar ?? false,
+                    CargarAutoevaluacionOriginal = autoMatch?.Cargar ?? false,
+                    EliminarAutoevaluacionOriginal = autoMatch?.Eliminar ?? false
                 };
             }).OrderBy(p => p.NombrePuesto).ToList();
         }
@@ -327,8 +405,10 @@
     {
         public string ClavePuestoAP { get; set; } = string.Empty;
         public string ClavePuestoDashboard { get; set; } = string.Empty;
+        public string ClavePuestoAutoevaluacion { get; set; } = string.Empty;
         public string NombrePuesto { get; set; } = string.Empty;
 
+        // Archivo Permanente
         public bool Visualizar { get; set; }
         public bool Cargar { get; set; }
         public bool Descargar { get; set; }
@@ -339,8 +419,20 @@
         public bool DescargarOriginal { get; set; }
         public bool EliminarOriginal { get; set; }
 
+        // Dashboard
         public bool VisualizarDashboard { get; set; }
         public bool VisualizarDashboardOriginal { get; set; }
+
+        // Autoevaluación
+        public bool VisualizarAutoevaluacion { get; set; }
+        public bool ModificarAutoevaluacion { get; set; }
+        public bool CargarAutoevaluacion { get; set; }
+        public bool EliminarAutoevaluacion { get; set; }
+
+        public bool VisualizarAutoevaluacionOriginal { get; set; }
+        public bool ModificarAutoevaluacionOriginal { get; set; }
+        public bool CargarAutoevaluacionOriginal { get; set; }
+        public bool EliminarAutoevaluacionOriginal { get; set; }
 
         public bool ModificadoAP => Visualizar != VisualizarOriginal ||
                                     Cargar != CargarOriginal ||
@@ -348,6 +440,12 @@
                                     Eliminar != EliminarOriginal;
 
         public bool ModificadoDashboard => VisualizarDashboard != VisualizarDashboardOriginal;
+
+        public bool ModificadoAutoevaluacion =>
+            VisualizarAutoevaluacion != VisualizarAutoevaluacionOriginal ||
+            ModificarAutoevaluacion != ModificarAutoevaluacionOriginal ||
+            CargarAutoevaluacion != CargarAutoevaluacionOriginal ||
+            EliminarAutoevaluacion != EliminarAutoevaluacionOriginal;
     }
 
     // FILTROS
@@ -494,6 +592,52 @@
             {
                 foreach (var p in cambiosDashboard)
                     p.VisualizarDashboardOriginal = p.VisualizarDashboard;
+            }
+        }
+        else if (modoActual == ModoVista.Autoevaluacion)
+        {
+            var cambiosAutoeval = puestos
+                .Where(p => p.ModificadoAutoevaluacion)
+                .ToList();
+
+            if (!cambiosAutoeval.Any())
+            {
+                await MostrarMensajeTemporal("No hay cambios en los permisos de Autoevaluación");
+                return;
+            }
+
+            bool todoExitoso = true;
+
+            foreach (var p in cambiosAutoeval)
+            {
+                var dto = new UpsertPermisoAutoevaluacionDTO
+                {
+                    ClavePuesto = p.ClavePuestoAutoevaluacion,
+                    Visualizar = p.VisualizarAutoevaluacion,
+                    Modificar = p.ModificarAutoevaluacion,
+                    Cargar = p.CargarAutoevaluacion,
+                    Eliminar = p.EliminarAutoevaluacion
+                };
+
+                var resultadoItem = await PerfilesService.GuardarPermisoAutoevaluacion(dto);
+                if (!resultadoItem)
+                {
+                    todoExitoso = false;
+                    break;
+                }
+            }
+
+            operacionExitosa = todoExitoso;
+
+            if (operacionExitosa)
+            {
+                foreach (var p in cambiosAutoeval)
+                {
+                    p.VisualizarAutoevaluacionOriginal = p.VisualizarAutoevaluacion;
+                    p.ModificarAutoevaluacionOriginal = p.ModificarAutoevaluacion;
+                    p.CargarAutoevaluacionOriginal = p.CargarAutoevaluacion;
+                    p.EliminarAutoevaluacionOriginal = p.EliminarAutoevaluacion;
+                }
             }
         }
 

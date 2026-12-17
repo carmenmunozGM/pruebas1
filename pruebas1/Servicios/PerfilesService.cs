@@ -87,5 +87,32 @@ namespace pruebas1.Servicios
 
             return response.IsSuccessStatusCode;
         }
+        public async Task<List<PermisoAutoevaluacionDTO>> GetPermisosAutoevaluacion()
+        {
+            try
+            {
+                var respuesta = await _http.GetFromJsonAsync<List<PermisoAutoevaluacionDTO>>(
+                    "/api/permisos-autoevaluacion/todos");
+                return respuesta ?? new List<PermisoAutoevaluacionDTO>();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error GetPermisosAutoevaluacion: {ex.Message}");
+                return new List<PermisoAutoevaluacionDTO>();
+            }
+        }
+
+        public async Task<bool> GuardarPermisoAutoevaluacion(UpsertPermisoAutoevaluacionDTO dto)
+        {
+            var response = await _http.PutAsJsonAsync("/api/permisos-autoevaluacion/upsert", dto);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var detalle = await response.Content.ReadAsStringAsync();
+                System.Diagnostics.Debug.WriteLine($"Error GuardarPermisoAutoevaluacion: {detalle}");
+            }
+
+            return response.IsSuccessStatusCode;
+        }
     }
 }

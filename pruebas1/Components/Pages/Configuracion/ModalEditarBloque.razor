@@ -1,0 +1,137 @@
+﻿@using pruebas1.Components.DTOs
+
+@if (Visible && borrador != null)
+{
+    <div class="modal-bloque-overlay">
+        <div class="modal-bloque">
+
+            <div class="modal-bloque-header">
+                <div class="modal-bloque-icono">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                        <path d="m15 5 4 4" />
+                    </svg>
+                </div>
+                <h3>Editar bloque: @nombreOriginal</h3>
+                <button class="modal-bloque-cerrar" title="Cerrar" @onclick="Cerrar">✕</button>
+            </div>
+
+            <div class="modal-bloque-body">
+                <label class="modal-label">
+                    TÍTULO / NOMBRE DEL BLOQUE <span class="requerido">*</span>
+                </label>
+                <input class="input-titulo"
+                       placeholder="Nombre del bloque"
+                       @bind="borrador.Nombre"
+                       @bind:event="oninput" />
+
+                <div class="actividades-header">
+                    <span class="modal-label">ACTIVIDADES DEL BLOQUE (@borrador.Actividades.Count)</span>
+                    <button class="btn-agregar" @onclick="AgregarActividad">+ AGREGAR ACTIVIDAD</button>
+                </div>
+
+                @if (!borrador.Actividades.Any())
+                {
+                    <p class="sin-actividades">El bloque debe tener al menos una actividad.</p>
+                }
+
+                <div class="actividades-lista">
+                    @foreach (var (act, i) in borrador.Actividades.Select((a, idx) => (a, idx)))
+                    {
+                        <div class="actividad-item" @key="act">
+                            <span class="actividad-item-num">@(i + 1)</span>
+
+                            <textarea class="actividad-item-texto"
+                                      rows="3"
+                                      placeholder="Describe la actividad..."
+                                      @bind="act.Descripcion"
+                                      @bind:event="oninput"></textarea>
+
+                            <select class="actividad-item-select" @bind="act.Periodicidad">
+                                @foreach (var p in Periodicidades)
+                                {
+                                    <option value="@p">@p.ToUpper()</option>
+                                }
+                            </select>
+
+                            <button class="actividad-item-eliminar" title="Eliminar actividad"
+                                    @onclick="() => EliminarActividad(act)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 6h18" />
+                                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                    <line x1="10" x2="10" y1="11" y2="17" />
+                                    <line x1="14" x2="14" y1="11" y2="17" />
+                                </svg>
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="modal-bloque-footer">
+                <button class="btn-cancelar-bloque" @onclick="Cerrar">Cancelar</button>
+                <button class="btn-guardar-bloque" disabled="@(!EsValido)" @onclick="Guardar">
+                    Guardar cambios
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public BloqueAutoevaluacionDTO? Bloque { get; set; }
+    [Parameter] public EventCallback<BloqueAutoevaluacionDTO> OnGuardar { get; set; }
+    [Parameter] public EventCallback OnCerrar { get; set; }
+
+    // Mismos valores que usa Autoevaluacion.razor
+    private static readonly string[] Periodicidades =
+        { "Diario", "Semanal", "Quincenal", "Mensual", "Anual", "Eventual" };
+
+    private BloqueAutoevaluacionDTO? borrador;
+    private string nombreOriginal = string.Empty;
+    private bool visibleAnterior;
+
+    protected override void OnParametersSet()
+    {
+        // Solo al ABRIR el modal se crea la copia (mismo patrón que ModalCrearCarpeta)
+        if (Visible && !visibleAnterior && Bloque != null)
+        {
+            borrador = Bloque.Clonar();
+            nombreOriginal = Bloque.Nombre;
+
+            // Normaliza la periodicidad (ej. "EVENTUAL" del Excel -> "Eventual")
+            foreach (var a in borrador.Actividades)
+            {
+                a.Periodicidad = Periodicidades.FirstOrDefault(p =>
+                    p.Equals(a.Periodicidad?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "Eventual";
+            }
+        }
+
+        visibleAnterior = Visible;
+    }
+
+    private bool EsValido =>
+        borrador != null &&
+        !string.IsNullOrWhiteSpace(borrador.Nombre) &&
+        borrador.Actividades.Any() &&
+        borrador.Actividades.All(a => !string.IsNullOrWhiteSpace(a.Descripcion));
+
+    private void AgregarActividad() =>
+        borrador?.Actividades.Add(new ActividadBloqueDTO { Periodicidad = "Eventual" });
+
+    private void EliminarActividad(ActividadBloqueDTO actividad) =>
+        borrador?.Actividades.Remove(actividad);
+
+    private async Task Guardar()
+    {
+        if (!EsValido)
+            return;
+
+        borrador!.Nombre = borrador.Nombre.Trim();
+        await OnGuardar.InvokeAsync(borrador);
+    }
+
+    private Task Cerrar() => OnCerrar.InvokeAsync();
+}

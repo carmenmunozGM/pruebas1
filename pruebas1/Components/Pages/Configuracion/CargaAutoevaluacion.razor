@@ -1,0 +1,549 @@
+﻿@using pruebas1.Components.DTOs
+@using pruebas1.Servicios
+@inject AreasService AreasService
+@inject PerfilesService PerfilesService
+@inject IJSRuntime JS
+
+<div class="carga-auto-container">
+
+    <div class="carga-auto-header">
+        <h2>Carga o Consulta de Autoevaluación</h2>
+        <p>Selecciona el área y el puesto correspondiente</p>
+    </div>
+
+    @if (cargando)
+    {
+        <div class="carga-auto-loading">Cargando áreas y empleados...</div>
+    }
+    else if (!string.IsNullOrEmpty(errorCarga))
+    {
+        <div class="carga-auto-error">@errorCarga</div>
+    }
+    else
+    {
+        <div class="carga-auto-card">
+
+            <!-- ===== PASOS 1 Y 2: ÁREA Y PUESTO ===== -->
+            <div class="pasos-grid">
+                <div class="paso">
+                    <div class="paso-header">
+                        <span class="paso-numero">1</span>
+                        <label>Seleccionar Área <span class="requerido">*</span></label>
+                    </div>
+                    <select class="paso-input"
+                            value="@(areaSeleccionadaId?.ToString() ?? "")"
+                            @onchange="OnAreaChanged">
+                        <option value="">Seleccione un área</option>
+                        @foreach (var area in areas)
+                        {
+                            <option value="@area.Clave">@area.Area</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="paso">
+                    <div class="paso-header">
+                        <span class="paso-numero @(AreaSeleccionada == null ? "deshabilitado" : "")">2</span>
+                        <label>Seleccionar Puesto <span class="requerido">*</span></label>
+                    </div>
+                    <select class="paso-input"
+                            value="@(puestoSeleccionadoId?.ToString() ?? "")"
+                            @onchange="OnPuestoChanged"
+                            disabled="@(AreaSeleccionada == null)">
+                        <option value="">Seleccione un puesto</option>
+                        @foreach (var puesto in PuestosDelArea)
+                        {
+                            <option value="@puesto.Clave">@puesto.Puesto</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <!-- ===== PASO 3: EMPLEADOS ===== -->
+            <div class="paso">
+                <div class="paso-header">
+                    <span class="paso-numero @(PuestoSeleccionado == null ? "deshabilitado" : "")">3</span>
+                    <label>Seleccionar Empleados <span class="requerido">*</span></label>
+                    @if (empleadosDelPuesto.Any())
+                    {
+                        <span class="paso-contador">
+                            @empleadosSeleccionados.Count de @empleadosDelPuesto.Count seleccionados
+                        </span>
+                    }
+                </div>
+
+                @if (PuestoSeleccionado == null)
+                {
+                    <p class="paso-ayuda">Primero selecciona el área y el puesto.</p>
+                }
+                else if (!empleadosDelPuesto.Any())
+                {
+                    <p class="paso-ayuda">No hay empleados registrados en este puesto.</p>
+                }
+                else
+                {
+                    <div class="empleados-panel">
+
+                        <!-- Lista de empleados del puesto -->
+                        <div>
+                            <div class="empleados-toolbar">
+                                <input class="paso-input"
+                                       placeholder="Buscar por nombre o clave..."
+                                       @bind="textoBusquedaEmpleado"
+                                       @bind:event="oninput" />
+                                <button class="btn-secundario" @onclick="SeleccionarTodos">
+                                    Seleccionar todos
+                                </button>
+                            </div>
+
+                            <ul class="empleados-lista">
+                                @foreach (var emp in EmpleadosFiltrados)
+                                {
+                                    var seleccionado = EstaSeleccionado(emp);
+                                    <li class="@(seleccionado ? "seleccionado" : "")"
+                                        @onclick="() => ToggleEmpleado(emp)">
+                                        <span class="check">@(seleccionado ? "✓" : "")</span>
+                                        <span class="emp-nombre">@emp.Nombre</span>
+                                        <span class="emp-clave">@emp.Clave</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+
+                        <!-- Empleados seleccionados (chips) -->
+                        <div class="empleados-seleccionados">
+                            <div class="seleccionados-header">
+                                <span>Se aplicará a:</span>
+                                @if (empleadosSeleccionados.Any())
+                                {
+                                    <button class="btn-link" @onclick="QuitarTodos">Quitar todos</button>
+                                }
+                            </div>
+
+                            @if (!empleadosSeleccionados.Any())
+                            {
+                                <p class="paso-ayuda">Selecciona uno o más empleados de la lista.</p>
+                            }
+                            else
+                            {
+                                <div class="chips">
+                                    @foreach (var emp in empleadosSeleccionados)
+                                    {
+                                        <span class="chip">
+                                            @emp.Nombre (@emp.Clave)
+                                            <button class="chip-quitar" title="Quitar"
+                                                    @onclick="() => QuitarEmpleado(emp)">
+                                                ✕
+                                            </button>
+                                        </span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- ===== PASO 4: ARCHIVO ===== -->
+            <div class="paso">
+                <div class="paso-header">
+                    <span class="paso-numero @(!empleadosSeleccionados.Any() ? "deshabilitado" : "")">4</span>
+                    <label>Cargar Autoevaluación <span class="requerido">*</span></label>
+                </div>
+
+                @if (archivoSeleccionado == null)
+                {
+                    <div class="drop-zone @(arrastrando ? "arrastrando" : "")"
+                         @ondragenter="() => arrastrando = true"
+                         @ondragleave="() => arrastrando = false">
+                        <InputFile OnChange="OnArchivoSeleccionado" accept=".xlsx" />
+                        <span class="drop-zone-titulo">Arrastre un archivo aquí (.xlsx)</span>
+                        <span class="drop-zone-sub">
+                            O <span class="drop-zone-link">seleccione un archivo desde su computadora</span>
+                        </span>
+                    </div>
+                }
+                else
+                {
+                    <div class="archivo-seleccionado">
+                        <span class="archivo-icono">📄</span>
+                        <div class="archivo-info">
+                            <strong>@archivoSeleccionado.Name</strong>
+                            <small>@FormatearTamano(archivoSeleccionado.Size)</small>
+                        </div>
+                        <button class="chip-quitar" title="Quitar archivo" @onclick="QuitarArchivo">✕</button>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(mensajeError))
+                {
+                    <p class="mensaje-error">@mensajeError</p>
+                }
+            </div>
+
+            <div class="carga-auto-footer">
+                <button class="btn-limpiar" @onclick="Limpiar">Limpiar</button>
+                <button class="btn-cargar"
+                        disabled="@(!PuedeCargar || subiendo)"
+                        @onclick="SubirAutoevaluacion">
+                    @(subiendo ? "Cargando..." : "Cargar Autoevaluación")
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== CONSULTA: BLOQUES DEL PUESTO (IMG 2) ===== -->
+        @if (PuestoSeleccionado != null)
+        {
+            <div class="actividades-section">
+                <div class="actividades-encabezado">
+                    <span class="enc-titulo">ACTIVIDADES</span>
+                    <span class="enc-dato">@AreaSeleccionada?.Area</span>
+                    <span class="enc-dato">@PuestoSeleccionado?.Puesto</span>
+                    <span class="enc-dato">TOTAL: @TotalActividades ACTIVIDADES</span>
+                </div>
+
+                @if (cargandoBloques)
+                {
+                    <div class="carga-auto-loading">Cargando actividades...</div>
+                }
+                else if (!bloques.Any())
+                {
+                    <div class="carga-auto-loading">Este puesto todavía no tiene una autoevaluación cargada.</div>
+                }
+                else
+                {
+                    @foreach (var (bloque, i) in bloques.Select((b, idx) => (b, idx)))
+                    {
+                        <div class="bloque-card" @key="bloque">
+                            <div class="bloque-header">
+                                <h3>@(i + 1). @bloque.Nombre</h3>
+
+                                <div class="bloque-acciones">
+                                    <span class="bloque-badge">@bloque.Actividades.Count ACTIVIDADES</span>
+
+                                    @if (puedeModificar)
+                                    {
+                                        <button class="btn-icono btn-editar" title="Editar bloque"
+                                                @onclick="() => AbrirEditarBloque(bloque)">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                                                <path d="m15 5 4 4" />
+                                            </svg>
+                                        </button>
+                                    }
+
+                                    @if (puedeEliminar)
+                                    {
+                                        <button class="btn-icono btn-eliminar" title="Eliminar bloque"
+                                                @onclick="() => EliminarBloque(bloque)">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M3 6h18" />
+                                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                                <line x1="10" x2="10" y1="11" y2="17" />
+                                                <line x1="14" x2="14" y1="11" y2="17" />
+                                            </svg>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="bloque-body">
+                                @foreach (var (act, j) in bloque.Actividades.Select((a, idx) => (a, idx)))
+                                {
+                                    <div class="actividad-fila">
+                                        <span class="actividad-num">@(j + 1)</span>
+                                        <p class="actividad-texto">@act.Descripcion</p>
+                                        <span class="actividad-badge">@act.Periodicidad.ToUpper()</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        }
+    }
+</div>
+
+<ModalEditarBloque Visible="@mostrarModalEditar"
+                   Bloque="@bloqueEnEdicion"
+                   OnGuardar="GuardarBloqueEditado"
+                   OnCerrar="CerrarModalEditar" />
+
+@code {
+    // ===== Permisos (por ahora en true; después vendrán de "Permisos Autoevaluación") =====
+    private bool puedeCargar = true;
+    private bool puedeModificar = true;
+    private bool puedeEliminar = true;
+
+    // ===== Catálogos =====
+    private List<AreaDTO> areas = new();
+    private List<EmpleadoPerfilDTO> empleados = new();
+
+    // ===== Selección =====
+    private int? areaSeleccionadaId;
+    private int? puestoSeleccionadoId;
+    private List<EmpleadoPerfilDTO> empleadosDelPuesto = new();
+    private List<EmpleadoPerfilDTO> empleadosSeleccionados = new();
+    private string textoBusquedaEmpleado = string.Empty;
+
+    // ===== Archivo =====
+    private IBrowserFile? archivoSeleccionado;
+    private bool arrastrando;
+    private string? mensajeError;
+    private const long TamanoMaximo = 10 * 1024 * 1024; // 10 MB
+
+    // ===== Bloques =====
+    private List<BloqueAutoevaluacionDTO> bloques = new();
+
+    // ===== Estados =====
+    private bool cargando = true;
+    private bool cargandoBloques;
+    private bool subiendo;
+    private string? errorCarga;
+
+    // ===== Modal =====
+    private bool mostrarModalEditar;
+    private BloqueAutoevaluacionDTO? bloqueEnEdicion;
+
+    // ===== Propiedades calculadas =====
+    private AreaDTO? AreaSeleccionada =>
+        areas.FirstOrDefault(a => a.Clave == areaSeleccionadaId);
+
+    private PuestoDTO? PuestoSeleccionado =>
+        AreaSeleccionada?.Puestos?.FirstOrDefault(p => p.Clave == puestoSeleccionadoId);
+
+    private List<PuestoDTO> PuestosDelArea =>
+        AreaSeleccionada?.Puestos?.OrderBy(p => p.Puesto).ToList() ?? new();
+
+    private List<EmpleadoPerfilDTO> EmpleadosFiltrados =>
+        string.IsNullOrWhiteSpace(textoBusquedaEmpleado)
+            ? empleadosDelPuesto
+            : empleadosDelPuesto
+                .Where(e => e.Nombre.Contains(textoBusquedaEmpleado, StringComparison.OrdinalIgnoreCase)
+                         || e.Clave.ToString().Contains(textoBusquedaEmpleado.Trim()))
+                .ToList();
+
+    private int TotalActividades => bloques.Sum(b => b.Actividades.Count);
+
+    private bool PuedeCargar =>
+        puedeCargar &&
+        PuestoSeleccionado != null &&
+        empleadosSeleccionados.Any() &&
+        archivoSeleccionado != null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            areas = (await AreasService.GetAreasConPuestos())
+                .OrderBy(a => a.Area)
+                .ToList();
+
+            empleados = await PerfilesService.GetEmpleadosPerfiles();
+        }
+        catch (Exception ex)
+        {
+            errorCarga = "No fue posible cargar las áreas y los empleados.";
+            System.Diagnostics.Debug.WriteLine($"Error CargaAutoevaluacion: {ex.Message}");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    // ---------- Área / Puesto ----------
+    private void OnAreaChanged(ChangeEventArgs e)
+    {
+        areaSeleccionadaId = int.TryParse(e.Value?.ToString(), out var id) ? id : null;
+        puestoSeleccionadoId = null;
+        ReiniciarSeleccion();
+    }
+
+    private async Task OnPuestoChanged(ChangeEventArgs e)
+    {
+        puestoSeleccionadoId = int.TryParse(e.Value?.ToString(), out var id) ? id : null;
+        ReiniciarSeleccion();
+
+        var area = AreaSeleccionada;
+        var puesto = PuestoSeleccionado;
+        if (area == null || puesto == null)
+            return;
+
+        // Empleados que pertenecen a esa área y ese puesto
+        empleadosDelPuesto = empleados
+            .Where(emp => MismoTexto(emp.Area, area.Area) && MismoTexto(emp.Puesto, puesto.Puesto))
+            .OrderBy(emp => emp.Nombre)
+            .ToList();
+
+        await CargarBloquesDelPuesto();
+    }
+
+    private void ReiniciarSeleccion()
+    {
+        empleadosDelPuesto = new();
+        empleadosSeleccionados = new();
+        textoBusquedaEmpleado = string.Empty;
+        archivoSeleccionado = null;
+        mensajeError = null;
+        bloques = new();
+    }
+
+    private static bool MismoTexto(string? a, string? b) =>
+        string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    // ---------- Empleados ----------
+    private bool EstaSeleccionado(EmpleadoPerfilDTO emp) =>
+        empleadosSeleccionados.Any(e => e.Clave == emp.Clave);
+
+    private void ToggleEmpleado(EmpleadoPerfilDTO emp)
+    {
+        if (EstaSeleccionado(emp))
+            QuitarEmpleado(emp);
+        else
+            empleadosSeleccionados.Add(emp);
+    }
+
+    private void QuitarEmpleado(EmpleadoPerfilDTO emp) =>
+        empleadosSeleccionados.RemoveAll(e => e.Clave == emp.Clave);
+
+    private void SeleccionarTodos()
+    {
+        var faltantes = EmpleadosFiltrados.Where(e => !EstaSeleccionado(e)).ToList();
+        empleadosSeleccionados.AddRange(faltantes);
+    }
+
+    private void QuitarTodos() => empleadosSeleccionados.Clear();
+
+    // ---------- Archivo ----------
+    private void OnArchivoSeleccionado(InputFileChangeEventArgs e)
+    {
+        arrastrando = false;
+        mensajeError = null;
+
+        var archivo = e.File;
+
+        // Al arrastrar, el navegador no respeta "accept", por eso se valida aquí
+        if (!archivo.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            mensajeError = "Solo se permiten archivos de Excel (.xlsx).";
+            return;
+        }
+
+        if (archivo.Size > TamanoMaximo)
+        {
+            mensajeError = "El archivo supera el tamaño máximo permitido (10 MB).";
+            return;
+        }
+
+        archivoSeleccionado = archivo;
+    }
+
+    private void QuitarArchivo() => archivoSeleccionado = null;
+
+    private static string FormatearTamano(long bytes) =>
+        bytes < 1024 * 1024
+            ? $"{bytes / 1024.0:0.#} KB"
+            : $"{bytes / (1024.0 * 1024.0):0.#} MB";
+
+    private async Task SubirAutoevaluacion()
+    {
+        if (!PuedeCargar)
+            return;
+
+        subiendo = true;
+        try
+        {
+            // TODO BACKEND: enviar archivoSeleccionado + PuestoSeleccionado.Clave
+            //               + empleadosSeleccionados.Select(e => e.Clave)
+            await JS.InvokeVoidAsync("alert",
+                $"Pendiente de backend.\nArchivo: {archivoSeleccionado!.Name}\nEmpleados: {empleadosSeleccionados.Count}");
+        }
+        finally
+        {
+            subiendo = false;
+        }
+    }
+
+    private void Limpiar()
+    {
+        areaSeleccionadaId = null;
+        puestoSeleccionadoId = null;
+        ReiniciarSeleccion();
+    }
+
+    // ---------- Bloques ----------
+    private async Task CargarBloquesDelPuesto()
+    {
+        cargandoBloques = true;
+        StateHasChanged();
+
+        // TODO BACKEND: bloques = await AutoevaluacionService.ObtenerBloquesPorPuesto(PuestoSeleccionado!.Clave);
+        await Task.Delay(300);
+        bloques = DatosDePrueba();
+
+        cargandoBloques = false;
+    }
+
+    private void AbrirEditarBloque(BloqueAutoevaluacionDTO bloque)
+    {
+        bloqueEnEdicion = bloque;
+        mostrarModalEditar = true;
+    }
+
+    private void CerrarModalEditar()
+    {
+        mostrarModalEditar = false;
+        bloqueEnEdicion = null;
+    }
+
+    private void GuardarBloqueEditado(BloqueAutoevaluacionDTO editado)
+    {
+        // TODO BACKEND: await AutoevaluacionService.ActualizarBloque(editado);
+        var indice = bloques.FindIndex(b => b.IdBloque == editado.IdBloque);
+        if (indice >= 0)
+            bloques[indice] = editado;
+
+        CerrarModalEditar();
+    }
+
+    private async Task EliminarBloque(BloqueAutoevaluacionDTO bloque)
+    {
+        var confirmar = await JS.InvokeAsync<bool>("confirm",
+            $"¿Eliminar el bloque \"{bloque.Nombre}\" con sus {bloque.Actividades.Count} actividades?");
+
+        if (!confirmar)
+            return;
+
+        // TODO BACKEND: await AutoevaluacionService.EliminarBloque(bloque.IdBloque);
+        bloques.Remove(bloque);
+    }
+
+    // TEMPORAL: datos de ejemplo para ver el diseño. Se borra cuando exista el endpoint.
+    private static List<BloqueAutoevaluacionDTO> DatosDePrueba() => new()
+    {
+        new()
+        {
+            IdBloque = 1,
+            Nombre = "ANALISIS E INICIO DE PROYECTO",
+            Actividades = new()
+            {
+                new() { IdActividad = 1, Periodicidad = "Eventual", Descripcion = "Realicé el levantamiento de requerimientos con los usuarios involucrados para identificar las necesidades y objetivos del sistema." },
+                new() { IdActividad = 2, Periodicidad = "Eventual", Descripcion = "Evalué y seleccioné el motor de base de datos adecuado para el proyecto conforme a los requerimientos técnicos y operativos." },
+                new() { IdActividad = 3, Periodicidad = "Eventual", Descripcion = "Investigué y definí las tecnologías a utilizar para el desarrollo del sistema." }
+            }
+        },
+        new()
+        {
+            IdBloque = 2,
+            Nombre = "DISEÑO DEL PROYECTO",
+            Actividades = new()
+            {
+                new() { IdActividad = 4, Periodicidad = "Eventual", Descripcion = "Elaboré los diagramas de flujo para representar los procesos y funcionalidades del sistema." },
+                new() { IdActividad = 5, Periodicidad = "Eventual", Descripcion = "Realicé el modelado de la base de datos conforme a las necesidades funcionales del proyecto." }
+            }
+        }
+    };
+}
