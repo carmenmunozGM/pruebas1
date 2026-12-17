@@ -22,10 +22,27 @@
 }
 
 .sidebar-content {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
     padding-top: 80px;
     padding-left: 16px;
     padding-right: 16px;
+    padding-bottom: 24px;
+    box-sizing: border-box;
 }
+    .sidebar-content::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .sidebar-content::-webkit-scrollbar-thumb {
+        background: #d1d5db;
+        border-radius: 9999px;
+    }
+
+    [data-theme="dark"] .sidebar-content::-webkit-scrollbar-thumb {
+    background: #334155;
+    }
 
 .sidebar-nav {
     display: flex;
