@@ -21,7 +21,12 @@
 
     <button class="btn-confirm" @onclick="() => CambiarMes(1)"> ▶</button>
 </div>
-
+@if (EsMesActual)
+{
+    <p style="text-align:center; color:#6b7280; font-size:14px; margin:6px 0 0;">
+        Puede modificar la autoevaluación del mes en curso: los cambios se aplican a partir de hoy y los días anteriores se conservan.
+    </p>
+}
 
 <div class="evaluation-container">
     @foreach (var bloque in Bloques)
@@ -320,7 +325,7 @@
     EsMesActual
         ? DateTime.Today
         : new DateTime(FechaConsulta.Year, FechaConsulta.Month, 1);
-
+    private DateTime FechaInicialModal => EsMesActual ? DateTime.Today : FechaConsulta;
     // Fecha actual para comparar
     private DateTime FechaActual = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
     private DateTime FechaConsulta = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
@@ -489,12 +494,19 @@
                 {
                     marcado = true;
                     var fechasSorted = registrosMes.Select(r => r.Fecha.ToDateTime(TimeOnly.MinValue)).OrderBy(f => f).ToList();
-                    primeraFecha = fechasSorted.FirstOrDefault();
+
+                    // Mes en curso: el día de semanal/mensual se toma de lo vigente (hoy en adelante)
+                    var hoy = DateTime.Today;
+                    var referencia = EsMesActual && fechasSorted.Any(f => f >= hoy)
+                        ? fechasSorted.First(f => f >= hoy)
+                        : fechasSorted.First();
+
+                    primeraFecha = referencia;
                     programadoTexto = t.Periodicidad switch
                     {
                         "Diario" => "Registrado",
-                        "Semanal" => fechasSorted.First().ToString("dddd"),
-                        "Mensual" => $"{fechasSorted.First().Day} de {fechasSorted.First():MMMM}",
+                        "Semanal" => referencia.ToString("dddd"),
+                        "Mensual" => $"{referencia.Day} de {referencia:MMMM}",
                         _ => string.Join(", ", fechasSorted.Select(f => f.ToString("dd/MM")))
                     };
                 }
@@ -554,32 +566,27 @@
         }
 
         // ---------------------------------------------
-        // 2️⃣ EVENTUAL en mes actual: no permitir NUEVAS fechas pasadas
+        // 2️⃣ Mes en curso: no permitir NUEVAS fechas pasadas
+        //    (Eventual, Mensual y Anual; los cambios aplican desde hoy)
         // ---------------------------------------------
-        if (IsEventual &&
-    FechaConsulta.Year == DateTime.Today.Year &&
-    FechaConsulta.Month == DateTime.Today.Month)
+        if (EsMesActual && (IsEventual || IsMonthly || IsAnnual))
         {
             var hoy = DateTime.Today;
-
-            var fechasEventualesActuales = FechasEventuales
-                .Select(f => f.Date)
-                .ToList();
 
             var fechasExistentes = CurrentTask?.Registros?
                 .Where(r => r.Fecha.Month == FechaConsulta.Month && r.Fecha.Year == FechaConsulta.Year)
                 .Select(r => r.Fecha.ToDateTime(TimeOnly.MinValue).Date)
                 .ToHashSet() ?? new HashSet<DateTime>();
 
-            bool hayFechasInvalidas = fechasEventualesActuales.Any(f =>
-                f < hoy && !fechasExistentes.Contains(f));
+            bool hayFechasInvalidas = fechasAValidar.Any(f =>
+                f.HasValue && f.Value.Date < hoy && !fechasExistentes.Contains(f.Value.Date));
 
             if (hayFechasInvalidas)
             {
                 await JS.InvokeVoidAsync("Swal.fire", new
                 {
                     title = "Fecha no válida",
-                    text = "No puede agregar fechas pasadas nuevas. Solo mantener o eliminar las ya existentes.",
+                    text = "En el mes en curso no puede agregar fechas pasadas. Elija una fecha de hoy en adelante.",
                     icon = "warning",
                     backdrop = false,
                     customClass = new { container = "swal-ontop" }
@@ -749,19 +756,9 @@
 
     private bool EstaTareaBloqueada(Tarea tarea)
     {
-        // Mes pasado → todo bloqueado
-        if (FechaConsulta < new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1))
-            return true;
-
-        // Mes actual → SOLO Eventual se permite
-        if (FechaConsulta.Year == DateTime.Today.Year &&
-            FechaConsulta.Month == DateTime.Today.Month)
-        {
-            return tarea.Periodicidad != "Eventual";
-        }
-
-        // Mes futuro → nada bloqueado
-        return false;
+        // Mes pasado → bloqueado. Mes en curso y futuros → editable
+        // (en el mes en curso los cambios aplican desde hoy; la API conserva los días anteriores)
+        return FechaConsulta < new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
     }
 
 
@@ -819,7 +816,7 @@
         {
             IsMonthly = true;
             // Forzamos a que el calendario mensual abra en el mes de consulta
-            CurrentTask.FechaMensualSeleccionada = new DateTime(FechaConsulta.Year, FechaConsulta.Month, 1);
+            CurrentTask.FechaMensualSeleccionada = FechaInicialModal;
             ShowModal = true;
         }
         else if (tarea.Periodicidad == "Anual")
@@ -828,7 +825,7 @@
 
             if (string.IsNullOrEmpty(tarea.RegistradoProgramado) || tarea.RegistradoProgramado == "Sin fechas")
             {
-                SelectedDate = new DateTime(FechaConsulta.Year, FechaConsulta.Month, 1);
+                SelectedDate = FechaInicialModal;
             }
             else
             {
@@ -840,7 +837,7 @@
                 }
                 else
                 {
-                    SelectedDate = new DateTime(FechaConsulta.Year, FechaConsulta.Month, 1);
+                    SelectedDate = FechaInicialModal;
                 }
             }
             ShowModal = true;
@@ -849,7 +846,7 @@
         {
             IsEventual = true;
             // Iniciamos con el primer día del mes de consulta
-            FechasEventuales = new List<DateTime> { new DateTime(FechaConsulta.Year, FechaConsulta.Month, 1) };
+            FechasEventuales = new List<DateTime> { FechaInicialModal };
             ShowModal = true;
         }
         else if (tarea.Periodicidad == "Quincenal")
@@ -910,7 +907,7 @@
     }
     
     private void ConfirmarGuardar() => ShowConfirm = true;
-    private void AddNuevaFechaEventual() => FechasEventuales.Add(FechaConsulta);
+    private void AddNuevaFechaEventual() => FechasEventuales.Add(FechaInicialModal);
     private void RemoveFechaEventual(int index)
     {
         if (index >= 0 && index < FechasEventuales.Count)
@@ -952,7 +949,7 @@
         }
 
         if (!FechasEventuales.Any())
-            FechasEventuales.Add(FechaConsulta);
+            FechasEventuales.Add(FechaInicialModal);
 
         BackupFechasEventuales = FechasEventuales.ToList();
 
