@@ -48,7 +48,7 @@ namespace pruebas1.Servicios
         {
             try
             {
-                var data = await httpClient.GetFromJsonAsync<List<AreaDTO>>("/area/con-puestos");
+                var data = await httpClient.GetFromJsonAsync<List<AreaDTO>>("/area/areas/puestos");
                 return data ?? new List<AreaDTO>();
             }
             catch

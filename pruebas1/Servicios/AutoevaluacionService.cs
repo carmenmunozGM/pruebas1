@@ -5,6 +5,9 @@ using System.Collections.Generic;
 using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components.Forms;
+using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace pruebas1.Servicios
 {
@@ -285,6 +288,79 @@ namespace pruebas1.Servicios
 
                 return new List<TotalAutoevaluacionesDTO>();
             }
+        }
+        // ------------------------------------------
+        // CARGA DE AUTOEVALUACIÓN (Configuración)
+        // ------------------------------------------
+        public async Task<List<BloqueAutoevaluacionDTO>> ObtenerBloquesPorPuesto(int clavePuesto)
+        {
+            var resultado = await _http.GetFromJsonAsync<List<BloqueAutoevaluacionDTO>>(
+                $"/CargarAutoevaluaciones/puesto/{clavePuesto}/bloques");
+
+            return resultado ?? new List<BloqueAutoevaluacionDTO>();
+        }
+
+        public async Task<(bool Ok, string Mensaje)> CargarAutoevaluacion(
+    int clavePuesto, IEnumerable<int> clavesEmpleados, byte[] contenidoArchivo, string nombreArchivo)
+        {
+            using var contenido = new MultipartFormDataContent();
+            contenido.Add(new StringContent(clavePuesto.ToString()), "clavePuesto");
+            contenido.Add(new StringContent(string.Join(",", clavesEmpleados)), "clavesEmpleados");
+            contenido.Add(ContenidoExcel(contenidoArchivo), "archivo", nombreArchivo);
+
+            var response = await _http.PostAsync("/CargarAutoevaluaciones/puesto/cargar", contenido);
+            return (response.IsSuccessStatusCode, await LeerMensaje(response));
+        }
+
+        // Vista previa: la API lee el Excel sin guardar nada
+        public async Task<(LecturaExcelAutoevaluacionDTO? Lectura, string Mensaje)> LeerExcelAutoevaluacion(
+            byte[] contenidoArchivo, string nombreArchivo)
+        {
+            using var contenido = new MultipartFormDataContent();
+            contenido.Add(ContenidoExcel(contenidoArchivo), "archivo", nombreArchivo);
+
+            var response = await _http.PostAsync("/CargarAutoevaluaciones/autoevaluacion/validar-excel", contenido);
+            if (!response.IsSuccessStatusCode)
+                return (null, await LeerMensaje(response));
+
+            return (await response.Content.ReadFromJsonAsync<LecturaExcelAutoevaluacionDTO>(), string.Empty);
+        }
+
+        private static ByteArrayContent ContenidoExcel(byte[] contenidoArchivo)
+        {
+            var archivo = new ByteArrayContent(contenidoArchivo);
+            archivo.Headers.ContentType = new MediaTypeHeaderValue(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            return archivo;
+        }
+
+        public async Task<(bool Ok, string Mensaje)> ActualizarBloque(BloqueAutoevaluacionDTO bloque)
+        {
+            var response = await _http.PutAsJsonAsync("/CargarAutoevaluaciones/bloque", bloque);
+            return (response.IsSuccessStatusCode, await LeerMensaje(response));
+        }
+
+        public async Task<(bool Ok, string Mensaje)> EliminarBloque(int idBloque)
+        {
+            var response = await _http.DeleteAsync($"/CargarAutoevaluaciones/bloque/{idBloque}");
+            return (response.IsSuccessStatusCode, await LeerMensaje(response));
+        }
+
+        // La API responde "texto" (JSON) o ProblemDetails { detail }; regresa el texto limpio.
+        private static async Task<string> LeerMensaje(HttpResponseMessage response)
+        {
+            var texto = await response.Content.ReadAsStringAsync();
+            try
+            {
+                using var json = JsonDocument.Parse(texto);
+                if (json.RootElement.ValueKind == JsonValueKind.String)
+                    return json.RootElement.GetString() ?? texto;
+                if (json.RootElement.TryGetProperty("detail", out var detail))
+                    return detail.GetString() ?? texto;
+            }
+            catch (JsonException) { }
+
+            return texto;
         }
     }
 }

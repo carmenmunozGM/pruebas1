@@ -114,5 +114,19 @@ namespace pruebas1.Servicios
 
             return response.IsSuccessStatusCode;
         }
+        public async Task<PermisoAutoevaluacionDTO> GetMisPermisosAutoevaluacion()
+        {
+            try
+            {
+                return await _http.GetFromJsonAsync<PermisoAutoevaluacionDTO>(
+                           "/api/permisos-autoevaluacion/mis-permisos")
+                       ?? new PermisoAutoevaluacionDTO();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error GetMisPermisosAutoevaluacion: {ex.Message}");
+                return new PermisoAutoevaluacionDTO();
+            }
+        }
     }
 }

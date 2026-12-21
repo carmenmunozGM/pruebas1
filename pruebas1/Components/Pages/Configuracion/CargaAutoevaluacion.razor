@@ -2,6 +2,7 @@
 @using pruebas1.Servicios
 @inject AreasService AreasService
 @inject PerfilesService PerfilesService
+@inject AutoevaluacionService AutoevaluacionService
 @inject IJSRuntime JS
 
 <div class="carga-auto-container">
@@ -174,10 +175,51 @@
                         <button class="chip-quitar" title="Quitar archivo" @onclick="QuitarArchivo">✕</button>
                     </div>
                 }
+                @if (leyendoArchivo)
+                {
+                    <p class="paso-ayuda">Leyendo archivo...</p>
+                }
+                else if (lectura != null)
+                {
+                    <div class="vista-previa">
+                        @if (lectura.EsValido)
+                        {
+                            <div class="vista-previa-resumen ok">✓ Leído correctamente</div>
+
+                            @foreach (var (bloque, i) in lectura.Bloques.Select((b, idx) => (b, idx)))
+                            {
+                                <details class="vista-previa-bloque">
+                                    <summary>@(i + 1). @bloque.Nombre <span>(@bloque.Actividades.Count actividades)</span></summary>
+                                    <ol>
+                                        @foreach (var act in bloque.Actividades)
+                                        {
+                                            <li>@act.Descripcion <em>@act.Periodicidad</em></li>
+                                        }
+                                    </ol>
+                                </details>
+                            }
+                        }
+                        else
+                        {
+                            <div class="vista-previa-resumen con-errores">✕ El archivo tiene errores. Corríjalo y vuelva a subirlo.</div>
+                            <ul class="vista-previa-lista errores">
+                                @foreach (var error in lectura.Errores)
+                                {
+                                    <li>@error</li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                }
+
 
                 @if (!string.IsNullOrEmpty(mensajeError))
                 {
                     <p class="mensaje-error">@mensajeError</p>
+                }
+                @if (!string.IsNullOrEmpty(mensajeExito))
+                {
+                    <p class="mensaje-exito">@mensajeExito</p>
                 }
             </div>
 
@@ -205,6 +247,10 @@
                 @if (cargandoBloques)
                 {
                     <div class="carga-auto-loading">Cargando actividades...</div>
+                }
+                else if (!string.IsNullOrEmpty(errorBloques))
+                {
+                    <div class="carga-auto-error">@errorBloques</div>
                 }
                 else if (!bloques.Any())
                 {
@@ -272,10 +318,10 @@
                    OnCerrar="CerrarModalEditar" />
 
 @code {
-    // ===== Permisos (por ahora en true; después vendrán de "Permisos Autoevaluación") =====
-    private bool puedeCargar = true;
-    private bool puedeModificar = true;
-    private bool puedeEliminar = true;
+    // ===== Permisos (vienen de "Permisos Autoevaluación" en Perfiles y permisos) =====
+    private bool puedeCargar;
+    private bool puedeModificar;
+    private bool puedeEliminar;
 
     // ===== Catálogos =====
     private List<AreaDTO> areas = new();
@@ -290,8 +336,13 @@
 
     // ===== Archivo =====
     private IBrowserFile? archivoSeleccionado;
+    private byte[]? contenidoArchivo;
+    private LecturaExcelAutoevaluacionDTO? lectura;
+    private bool leyendoArchivo;
     private bool arrastrando;
     private string? mensajeError;
+    private string? mensajeExito;
+    private string? errorBloques;
     private const long TamanoMaximo = 10 * 1024 * 1024; // 10 MB
 
     // ===== Bloques =====
@@ -328,10 +379,11 @@
     private int TotalActividades => bloques.Sum(b => b.Actividades.Count);
 
     private bool PuedeCargar =>
-        puedeCargar &&
-        PuestoSeleccionado != null &&
-        empleadosSeleccionados.Any() &&
-        archivoSeleccionado != null;
+    puedeCargar &&
+    PuestoSeleccionado != null &&
+    empleadosSeleccionados.Any() &&
+    contenidoArchivo != null &&
+    lectura?.EsValido == true;
 
     protected override async Task OnInitializedAsync()
     {
@@ -342,6 +394,10 @@
                 .ToList();
 
             empleados = await PerfilesService.GetEmpleadosPerfiles();
+            var permisos = await PerfilesService.GetMisPermisosAutoevaluacion();
+            puedeCargar = permisos.Cargar;
+            puedeModificar = permisos.Modificar;
+            puedeEliminar = permisos.Eliminar;
         }
         catch (Exception ex)
         {
@@ -387,6 +443,8 @@
         empleadosSeleccionados = new();
         textoBusquedaEmpleado = string.Empty;
         archivoSeleccionado = null;
+        contenidoArchivo = null;
+        lectura = null;
         mensajeError = null;
         bloques = new();
     }
@@ -418,10 +476,12 @@
     private void QuitarTodos() => empleadosSeleccionados.Clear();
 
     // ---------- Archivo ----------
-    private void OnArchivoSeleccionado(InputFileChangeEventArgs e)
+    private async Task OnArchivoSeleccionado(InputFileChangeEventArgs e)
     {
         arrastrando = false;
+        mensajeExito = null;
         mensajeError = null;
+        lectura = null;
 
         var archivo = e.File;
 
@@ -438,10 +498,42 @@
             return;
         }
 
-        archivoSeleccionado = archivo;
+        leyendoArchivo = true;
+        try
+        {
+            using var memoria = new MemoryStream();
+            await using (var stream = archivo.OpenReadStream(TamanoMaximo))
+            {
+                await stream.CopyToAsync(memoria);
+            }
+
+            contenidoArchivo = memoria.ToArray();
+            archivoSeleccionado = archivo;
+
+            var (resultado, mensaje) = await AutoevaluacionService.LeerExcelAutoevaluacion(contenidoArchivo, archivo.Name);
+            lectura = resultado;
+
+            if (resultado == null)
+                mensajeError = string.IsNullOrWhiteSpace(mensaje) ? "No fue posible leer el archivo." : mensaje;
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "No fue posible leer el archivo.";
+            System.Diagnostics.Debug.WriteLine($"Error OnArchivoSeleccionado: {ex.Message}");
+        }
+        finally
+        {
+            leyendoArchivo = false;
+        }
     }
 
-    private void QuitarArchivo() => archivoSeleccionado = null;
+    private void QuitarArchivo()
+    {
+        archivoSeleccionado = null;
+        contenidoArchivo = null;
+        lectura = null;
+        mensajeError = null;
+    }
 
     private static string FormatearTamano(long bytes) =>
         bytes < 1024 * 1024
@@ -453,18 +545,112 @@
         if (!PuedeCargar)
             return;
 
+        // Si el puesto ya tiene autoevaluación, se crea una versión nueva y la actual queda como (antigua)
+        if (bloques.Any())
+        {
+            var confirmar = await JS.InvokeAsync<bool>("confirm",
+                                $"Se cargará la nueva autoevaluación a {empleadosSeleccionados.Count} empleado(s) seleccionado(s). ¿Continuar?");
+
+            if (!confirmar)
+                return;
+        }
+
         subiendo = true;
+        mensajeError = null;
+        mensajeExito = null;
         try
         {
-            // TODO BACKEND: enviar archivoSeleccionado + PuestoSeleccionado.Clave
-            //               + empleadosSeleccionados.Select(e => e.Clave)
-            await JS.InvokeVoidAsync("alert",
-                $"Pendiente de backend.\nArchivo: {archivoSeleccionado!.Name}\nEmpleados: {empleadosSeleccionados.Count}");
+            var (ok, mensaje) = await AutoevaluacionService.CargarAutoevaluacion(
+                PuestoSeleccionado!.Clave,
+                empleadosSeleccionados.Select(e => e.Clave),
+                contenidoArchivo!,
+                archivoSeleccionado!.Name);
+
+            if (!ok)
+            {
+                mensajeError = string.IsNullOrWhiteSpace(mensaje)
+                    ? "No fue posible cargar la autoevaluación."
+                    : mensaje;
+                return;
+            }
+
+            mensajeExito = mensaje;
+            archivoSeleccionado = null;
+            contenidoArchivo = null;
+            lectura = null;
+            empleadosSeleccionados = new();
+            await CargarBloquesDelPuesto();
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "No fue posible cargar la autoevaluación.";
+            System.Diagnostics.Debug.WriteLine($"Error SubirAutoevaluacion: {ex.Message}");
         }
         finally
         {
             subiendo = false;
         }
+    }
+
+    private async Task CargarBloquesDelPuesto()
+    {
+        if (PuestoSeleccionado == null)
+            return;
+
+        cargandoBloques = true;
+        errorBloques = null;
+        StateHasChanged();
+
+        try
+        {
+            bloques = await AutoevaluacionService.ObtenerBloquesPorPuesto(PuestoSeleccionado.Clave);
+        }
+        catch (Exception ex)
+        {
+            bloques = new();
+            errorBloques = "No fue posible consultar las actividades del puesto.";
+            System.Diagnostics.Debug.WriteLine($"Error CargarBloquesDelPuesto: {ex.Message}");
+        }
+        finally
+        {
+            cargandoBloques = false;
+        }
+    }
+
+    private async Task GuardarBloqueEditado(BloqueAutoevaluacionDTO editado)
+    {
+        var (ok, mensaje) = await AutoevaluacionService.ActualizarBloque(editado);
+
+        if (!ok)
+        {
+            // El modal se queda abierto para que corrija
+            await JS.InvokeVoidAsync("alert",
+                string.IsNullOrWhiteSpace(mensaje) ? "No fue posible guardar el bloque." : mensaje);
+            return;
+        }
+
+        CerrarModalEditar();
+        await CargarBloquesDelPuesto(); // trae los Id de las actividades nuevas
+    }
+
+    private async Task EliminarBloque(BloqueAutoevaluacionDTO bloque)
+    {
+        var confirmar = await JS.InvokeAsync<bool>("confirm",
+            $"¿Eliminar el bloque \"{bloque.Nombre}\" con sus {bloque.Actividades.Count} actividades?");
+
+        if (!confirmar)
+            return;
+
+        var (ok, mensaje) = await AutoevaluacionService.EliminarBloque(bloque.IdBloque);
+
+        if (!ok)
+        {
+            await JS.InvokeVoidAsync("alert",
+                string.IsNullOrWhiteSpace(mensaje) ? "No fue posible eliminar el bloque." : mensaje);
+            return;
+        }
+
+        bloques.Remove(bloque);
     }
 
     private void Limpiar()
@@ -475,18 +661,6 @@
     }
 
     // ---------- Bloques ----------
-    private async Task CargarBloquesDelPuesto()
-    {
-        cargandoBloques = true;
-        StateHasChanged();
-
-        // TODO BACKEND: bloques = await AutoevaluacionService.ObtenerBloquesPorPuesto(PuestoSeleccionado!.Clave);
-        await Task.Delay(300);
-        bloques = DatosDePrueba();
-
-        cargandoBloques = false;
-    }
-
     private void AbrirEditarBloque(BloqueAutoevaluacionDTO bloque)
     {
         bloqueEnEdicion = bloque;
@@ -498,52 +672,4 @@
         mostrarModalEditar = false;
         bloqueEnEdicion = null;
     }
-
-    private void GuardarBloqueEditado(BloqueAutoevaluacionDTO editado)
-    {
-        // TODO BACKEND: await AutoevaluacionService.ActualizarBloque(editado);
-        var indice = bloques.FindIndex(b => b.IdBloque == editado.IdBloque);
-        if (indice >= 0)
-            bloques[indice] = editado;
-
-        CerrarModalEditar();
-    }
-
-    private async Task EliminarBloque(BloqueAutoevaluacionDTO bloque)
-    {
-        var confirmar = await JS.InvokeAsync<bool>("confirm",
-            $"¿Eliminar el bloque \"{bloque.Nombre}\" con sus {bloque.Actividades.Count} actividades?");
-
-        if (!confirmar)
-            return;
-
-        // TODO BACKEND: await AutoevaluacionService.EliminarBloque(bloque.IdBloque);
-        bloques.Remove(bloque);
-    }
-
-    // TEMPORAL: datos de ejemplo para ver el diseño. Se borra cuando exista el endpoint.
-    private static List<BloqueAutoevaluacionDTO> DatosDePrueba() => new()
-    {
-        new()
-        {
-            IdBloque = 1,
-            Nombre = "ANALISIS E INICIO DE PROYECTO",
-            Actividades = new()
-            {
-                new() { IdActividad = 1, Periodicidad = "Eventual", Descripcion = "Realicé el levantamiento de requerimientos con los usuarios involucrados para identificar las necesidades y objetivos del sistema." },
-                new() { IdActividad = 2, Periodicidad = "Eventual", Descripcion = "Evalué y seleccioné el motor de base de datos adecuado para el proyecto conforme a los requerimientos técnicos y operativos." },
-                new() { IdActividad = 3, Periodicidad = "Eventual", Descripcion = "Investigué y definí las tecnologías a utilizar para el desarrollo del sistema." }
-            }
-        },
-        new()
-        {
-            IdBloque = 2,
-            Nombre = "DISEÑO DEL PROYECTO",
-            Actividades = new()
-            {
-                new() { IdActividad = 4, Periodicidad = "Eventual", Descripcion = "Elaboré los diagramas de flujo para representar los procesos y funcionalidades del sistema." },
-                new() { IdActividad = 5, Periodicidad = "Eventual", Descripcion = "Realicé el modelado de la base de datos conforme a las necesidades funcionales del proyecto." }
-            }
-        }
-    };
 }

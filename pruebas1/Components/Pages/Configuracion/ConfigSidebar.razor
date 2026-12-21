@@ -176,7 +176,7 @@
                     <span>Perfiles y permisos</span>
                 </button>
             }
-            @if (superAdmin)
+            @if (MostrarCargaAutoevaluacion)
             {
                 <button class="nav-item @(CurrentSection == "cargaAutoevaluacion" ? "active" : "")"
                         @onclick='() => OnSectionChange.InvokeAsync("cargaAutoevaluacion")'>
@@ -202,6 +202,7 @@
     bool superAdmin = false;
     bool gestor = false;
     bool MostrarDashboard = false;
+    bool MostrarCargaAutoevaluacion = false;
     PermisosArchivoDTO? permisosAP;
     bool MostrarArchivoPermanente = false;
 
@@ -254,5 +255,10 @@
         }
 
         MostrarDashboard = superAdmin || accesoPorPuesto;
+        // 4. Lógica para Permisos de Autoevaluación (superAdmin ya viene con todo en true desde la API)
+        var permisosAuto = await PerfilesService.GetMisPermisosAutoevaluacion();
+        MostrarCargaAutoevaluacion = superAdmin
+            || permisosAuto.Visualizar || permisosAuto.Cargar
+            || permisosAuto.Modificar || permisosAuto.Eliminar;
     }
 }
