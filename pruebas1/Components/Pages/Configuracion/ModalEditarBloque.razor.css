@@ -1,7 +1,7 @@
 ﻿.modal-bloque-overlay {
     position: fixed;
     inset: 0;
-    z-index: 1050;
+    z-index: 3010;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -13,7 +13,7 @@
 .modal-bloque {
     width: 100%;
     max-width: 640px;
-    max-height: 90vh;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
     background: #e9e9e9;
@@ -104,10 +104,12 @@
     }
 
 .actividades-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 4px;
 }
 
 .btn-agregar {
@@ -116,7 +118,7 @@
     border-radius: 9999px;
     background: #87dcbb;
     color: #fff;
-    font-size; 14px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
 }
@@ -137,7 +139,7 @@
 }
 
 .actividad-item {
-    dis´lay: grid;
+    display: grid;
     grid-template-columns: 28px 1fr auto auto;
     align-items: center;
     gap: 14px;
@@ -172,7 +174,7 @@
 }
     .actividad-item-texto:focus {
         outline: none;
-        background #fff;
+        background: #fff;
         border-color: #b383d9;
     }
 
@@ -236,3 +238,65 @@
         opacity: 0.5;
         cursor: not-allowed;
     }
+
+/* ===== RESPONSIVE ======= */
+@media (max-width: 600px) {
+    .modal-bloque-overlay {
+        padding: 10px;
+    }
+
+    .modal-bloque-header {
+        gap: 12px;
+        padding: 12px 44px 12px 12px;
+    }
+
+        .modal-bloque-header h3 {
+            font-size: 15px;
+        }
+
+    .modal-bloque-icono {
+        width: 38px;
+        height: 38px;
+    }
+
+    .modal-bloque-body {
+        padding: 16px 14px;
+    }
+
+    .modal-label {
+        font-size: 15px;
+    }
+
+    .input-titulo {
+        padding: 12px 14px;
+        font-size: 15px;
+    }
+
+    .actividad-item {
+        grid-template-columns: 26px 1fr auto;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .actividad-item-texto {
+        grid-column: 2 / -1;
+    }
+
+    .actividad-item-select {
+        grid-column: 2;
+        justify-self: start;
+    }
+
+    .modal-bloque-footer {
+        padding: 12px 14px;
+    }
+
+        .modal-bloque-footer button {
+            flex: 1;
+        }
+}
+
+/* ===== MODO OSCURO ======= */
+[data-theme="dark"] .input-titulo {
+    color: #e5e7eb;
+}

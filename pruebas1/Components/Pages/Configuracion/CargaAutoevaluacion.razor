@@ -60,40 +60,40 @@
                 </div>
             </div>
 
-            <!-- ===== PASO 3: EMPLEADOS ===== -->
-            <div class="paso">
-                <div class="paso-header">
-                    <span class="paso-numero @(PuestoSeleccionado == null ? "deshabilitado" : "")">3</span>
-                    <label>Seleccionar Empleados <span class="requerido">*</span></label>
-                    @if (empleadosDelPuesto.Any())
+            <!-- ===== PASOS 3 Y 4: EMPLEADOS Y ARCHIVO ===== -->
+            <div class="pasos-grid">
+
+                <!-- Paso 3: empleados -->
+                <div class="paso">
+                    <div class="paso-header">
+                        <span class="paso-numero @(PuestoSeleccionado == null ? "deshabilitado" : "")">3</span>
+                        <label>Seleccionar Empleados <span class="requerido">*</span></label>
+                        @if (empleadosDelPuesto.Any())
+                        {
+                            <span class="paso-contador">
+                                @empleadosSeleccionados.Count de @empleadosDelPuesto.Count seleccionados
+                            </span>
+                        }
+                    </div>
+
+                    @if (PuestoSeleccionado == null)
                     {
-                        <span class="paso-contador">
-                            @empleadosSeleccionados.Count de @empleadosDelPuesto.Count seleccionados
-                        </span>
+                        <p class="paso-ayuda">Primero selecciona el área y el puesto.</p>
                     }
-                </div>
-
-                @if (PuestoSeleccionado == null)
-                {
-                    <p class="paso-ayuda">Primero selecciona el área y el puesto.</p>
-                }
-                else if (!empleadosDelPuesto.Any())
-                {
-                    <p class="paso-ayuda">No hay empleados registrados en este puesto.</p>
-                }
-                else
-                {
-                    <div class="empleados-panel">
-
-                        <!-- Lista de empleados del puesto -->
+                    else if (!empleadosDelPuesto.Any())
+                    {
+                        <p class="paso-ayuda">No hay empleados registrados en este puesto.</p>
+                    }
+                    else
+                    {
                         <div>
                             <div class="empleados-toolbar">
                                 <input class="paso-input"
                                        placeholder="Buscar por nombre o clave..."
                                        @bind="textoBusquedaEmpleado"
                                        @bind:event="oninput" />
-                                <button class="btn-secundario" @onclick="SeleccionarTodos">
-                                    Seleccionar todos
+                                <button class="btn-secundario" @onclick="AlternarTodos">
+                                    @(TodosSeleccionados ? "Quitar todos" : "Seleccionar todos")
                                 </button>
                             </div>
 
@@ -110,141 +110,126 @@
                                 }
                             </ul>
                         </div>
+                    }
+                </div>
 
-                        <!-- Empleados seleccionados (chips) -->
-                        <div class="empleados-seleccionados">
-                            <div class="seleccionados-header">
-                                <span>Se aplicará a:</span>
-                                @if (empleadosSeleccionados.Any())
-                                {
-                                    <button class="btn-link" @onclick="QuitarTodos">Quitar todos</button>
-                                }
+                <!-- Paso 4: archivo -->
+                <div class="paso">
+                    <div class="paso-header">
+                        <span class="paso-numero @(!empleadosSeleccionados.Any() ? "deshabilitado" : "")">4</span>
+                        <label>Cargar Autoevaluación <span class="requerido">*</span></label>
+                    </div>
+
+                    @if (archivoSeleccionado == null)
+                    {
+                        <div class="drop-zone @(arrastrando ? "arrastrando" : "")"
+                             @ondragenter="() => arrastrando = true"
+                             @ondragleave="() => arrastrando = false">
+                            <InputFile OnChange="OnArchivoSeleccionado" accept=".xlsx" />
+                            <span class="drop-zone-titulo">Arrastre un archivo aquí (.xlsx)</span>
+                            <span class="drop-zone-sub">
+                                O <span class="drop-zone-link">seleccione un archivo desde su computadora</span>
+                            </span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="archivo-seleccionado">
+                            <span class="archivo-icono">📄</span>
+                            <div class="archivo-info">
+                                <strong>@archivoSeleccionado.Name</strong>
+                                <small>@FormatearTamano(archivoSeleccionado.Size)</small>
                             </div>
+                            <button class="chip-quitar" title="Quitar archivo" @onclick="QuitarArchivo">✕</button>
+                        </div>
+                    }
 
-                            @if (!empleadosSeleccionados.Any())
+                    @if (leyendoArchivo)
+                    {
+                        <p class="paso-ayuda">Leyendo archivo...</p>
+                    }
+                    else if (lectura != null)
+                    {
+                        <div class="vista-previa">
+                            @if (lectura.EsValido)
                             {
-                                <p class="paso-ayuda">Selecciona uno o más empleados de la lista.</p>
+                                <div class="vista-previa-resumen ok">✓ Leído correctamente</div>
+
+                                @foreach (var (bloque, i) in lectura.Bloques.Select((b, idx) => (b, idx)))
+                                {
+                                    <details class="vista-previa-bloque">
+                                        <summary>@(i + 1). @bloque.Nombre <span>(@bloque.Actividades.Count actividades)</span></summary>
+                                        <ol>
+                                            @foreach (var act in bloque.Actividades)
+                                            {
+                                                <li>@act.Descripcion <em>@act.Periodicidad</em></li>
+                                            }
+                                        </ol>
+                                    </details>
+                                }
                             }
                             else
                             {
-                                <div class="chips">
-                                    @foreach (var emp in empleadosSeleccionados)
+                                <div class="vista-previa-resumen con-errores">✕ El archivo tiene errores. Corríjalo y vuelva a subirlo.</div>
+                                <ul class="vista-previa-lista errores">
+                                    @foreach (var error in lectura.Errores)
                                     {
-                                        <span class="chip">
-                                            @emp.Nombre (@emp.Clave)
-                                            <button class="chip-quitar" title="Quitar"
-                                                    @onclick="() => QuitarEmpleado(emp)">
-                                                ✕
-                                            </button>
-                                        </span>
+                                        <li>@error</li>
                                     }
-                                </div>
+                                </ul>
                             }
                         </div>
-                    </div>
-                }
-            </div>
+                    }
 
-            <!-- ===== PASO 4: ARCHIVO ===== -->
-            <div class="paso">
-                <div class="paso-header">
-                    <span class="paso-numero @(!empleadosSeleccionados.Any() ? "deshabilitado" : "")">4</span>
-                    <label>Cargar Autoevaluación <span class="requerido">*</span></label>
+                    @if (!string.IsNullOrEmpty(mensajeError))
+                    {
+                        <p class="mensaje-error">@mensajeError</p>
+                    }
+                    @if (!string.IsNullOrEmpty(mensajeExito))
+                    {
+                        <p class="mensaje-exito">@mensajeExito</p>
+                    }
                 </div>
-
-                @if (archivoSeleccionado == null)
-                {
-                    <div class="drop-zone @(arrastrando ? "arrastrando" : "")"
-                         @ondragenter="() => arrastrando = true"
-                         @ondragleave="() => arrastrando = false">
-                        <InputFile OnChange="OnArchivoSeleccionado" accept=".xlsx" />
-                        <span class="drop-zone-titulo">Arrastre un archivo aquí (.xlsx)</span>
-                        <span class="drop-zone-sub">
-                            O <span class="drop-zone-link">seleccione un archivo desde su computadora</span>
-                        </span>
-                    </div>
-                }
-                else
-                {
-                    <div class="archivo-seleccionado">
-                        <span class="archivo-icono">📄</span>
-                        <div class="archivo-info">
-                            <strong>@archivoSeleccionado.Name</strong>
-                            <small>@FormatearTamano(archivoSeleccionado.Size)</small>
-                        </div>
-                        <button class="chip-quitar" title="Quitar archivo" @onclick="QuitarArchivo">✕</button>
-                    </div>
-                }
-                @if (leyendoArchivo)
-                {
-                    <p class="paso-ayuda">Leyendo archivo...</p>
-                }
-                else if (lectura != null)
-                {
-                    <div class="vista-previa">
-                        @if (lectura.EsValido)
-                        {
-                            <div class="vista-previa-resumen ok">✓ Leído correctamente</div>
-
-                            @foreach (var (bloque, i) in lectura.Bloques.Select((b, idx) => (b, idx)))
-                            {
-                                <details class="vista-previa-bloque">
-                                    <summary>@(i + 1). @bloque.Nombre <span>(@bloque.Actividades.Count actividades)</span></summary>
-                                    <ol>
-                                        @foreach (var act in bloque.Actividades)
-                                        {
-                                            <li>@act.Descripcion <em>@act.Periodicidad</em></li>
-                                        }
-                                    </ol>
-                                </details>
-                            }
-                        }
-                        else
-                        {
-                            <div class="vista-previa-resumen con-errores">✕ El archivo tiene errores. Corríjalo y vuelva a subirlo.</div>
-                            <ul class="vista-previa-lista errores">
-                                @foreach (var error in lectura.Errores)
-                                {
-                                    <li>@error</li>
-                                }
-                            </ul>
-                        }
-                    </div>
-                }
-
-
-                @if (!string.IsNullOrEmpty(mensajeError))
-                {
-                    <p class="mensaje-error">@mensajeError</p>
-                }
-                @if (!string.IsNullOrEmpty(mensajeExito))
-                {
-                    <p class="mensaje-exito">@mensajeExito</p>
-                }
             </div>
 
+            <!-- ===== BOTONES ===== -->
             <div class="carga-auto-footer">
-                <button class="btn-limpiar" @onclick="Limpiar">Limpiar</button>
-                <button class="btn-cargar"
-                        disabled="@(!PuedeCargar || subiendo)"
-                        @onclick="SubirAutoevaluacion">
-                    @(subiendo ? "Cargando..." : "Cargar Autoevaluación")
+                <div class="footer-fila">
+                    <button class="btn-limpiar" @onclick="Limpiar">Limpiar</button>
+                    <button class="btn-cargar"
+                            disabled="@(!PuedeCargar || subiendo)"
+                            @onclick="SubirAutoevaluacion">
+                        @(subiendo ? "Cargando..." : "Cargar Autoevaluación")
+                    </button>
+                </div>
+                <button class="btn-consultar"
+                        disabled="@(PuestoSeleccionado == null)"
+                        @onclick="AbrirModalBloques">
+                    Consultar actual
                 </button>
             </div>
         </div>
+    }
+</div>
 
-        <!-- ===== CONSULTA: BLOQUES DEL PUESTO (IMG 2) ===== -->
-        @if (PuestoSeleccionado != null)
-        {
-            <div class="actividades-section">
+<!-- ===== MODAL: AUTOEVALUACIÓN ACTUAL DEL PUESTO ===== -->
+@if (mostrarModalBloques && PuestoSeleccionado != null)
+{
+    <div class="modal-consulta-overlay">
+        <div class="modal-consulta">
+
+            <div class="modal-consulta-header">
                 <div class="actividades-encabezado">
                     <span class="enc-titulo">ACTIVIDADES</span>
                     <span class="enc-dato">@AreaSeleccionada?.Area</span>
                     <span class="enc-dato">@PuestoSeleccionado?.Puesto</span>
                     <span class="enc-dato">TOTAL: @TotalActividades ACTIVIDADES</span>
                 </div>
+                <button class="modal-consulta-cerrar" title="Cerrar" @onclick="CerrarModalBloques">✕</button>
+            </div>
 
-                @if (cargandoBloques)
+            <div class="modal-consulta-body">
+                @if (cargandoBloques && !bloques.Any())
                 {
                     <div class="carga-auto-loading">Cargando actividades...</div>
                 }
@@ -270,6 +255,7 @@
                                     @if (puedeModificar)
                                     {
                                         <button class="btn-icono btn-editar" title="Editar bloque"
+                                                disabled="@cargandoBloques"
                                                 @onclick="() => AbrirEditarBloque(bloque)">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
@@ -281,6 +267,7 @@
                                     @if (puedeEliminar)
                                     {
                                         <button class="btn-icono btn-eliminar" title="Eliminar bloque"
+                                                disabled="@cargandoBloques"
                                                 @onclick="() => EliminarBloque(bloque)">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <path d="M3 6h18" />
@@ -308,15 +295,15 @@
                     }
                 }
             </div>
-        }
-    }
-</div>
+        </div>
+    </div>
+}
 
+<!-- Se abre encima del modal de arriba; al cerrarlo se vuelve a los bloques -->
 <ModalEditarBloque Visible="@mostrarModalEditar"
                    Bloque="@bloqueEnEdicion"
                    OnGuardar="GuardarBloqueEditado"
                    OnCerrar="CerrarModalEditar" />
-
 @code {
     // ===== Permisos (vienen de "Permisos Autoevaluación" en Perfiles y permisos) =====
     private bool puedeCargar;
@@ -354,7 +341,8 @@
     private bool subiendo;
     private string? errorCarga;
 
-    // ===== Modal =====
+    // ===== Modales =====
+    private bool mostrarModalBloques;
     private bool mostrarModalEditar;
     private BloqueAutoevaluacionDTO? bloqueEnEdicion;
 
@@ -467,13 +455,16 @@
     private void QuitarEmpleado(EmpleadoPerfilDTO emp) =>
         empleadosSeleccionados.RemoveAll(e => e.Clave == emp.Clave);
 
-    private void SeleccionarTodos()
-    {
-        var faltantes = EmpleadosFiltrados.Where(e => !EstaSeleccionado(e)).ToList();
-        empleadosSeleccionados.AddRange(faltantes);
-    }
+    private bool TodosSeleccionados =>
+EmpleadosFiltrados.Any() && EmpleadosFiltrados.All(EstaSeleccionado);
 
-    private void QuitarTodos() => empleadosSeleccionados.Clear();
+    private void AlternarTodos()
+    {
+        if (TodosSeleccionados)
+            EmpleadosFiltrados.ForEach(QuitarEmpleado);
+        else
+            empleadosSeleccionados.AddRange(EmpleadosFiltrados.Where(e => !EstaSeleccionado(e)).ToList());
+    }
 
     // ---------- Archivo ----------
     private async Task OnArchivoSeleccionado(InputFileChangeEventArgs e)
@@ -661,6 +652,10 @@
     }
 
     // ---------- Bloques ----------
+    private void AbrirModalBloques() => mostrarModalBloques = true;
+
+    private void CerrarModalBloques() => mostrarModalBloques = false;
+
     private void AbrirEditarBloque(BloqueAutoevaluacionDTO bloque)
     {
         bloqueEnEdicion = bloque;
@@ -672,4 +667,5 @@
         mostrarModalEditar = false;
         bloqueEnEdicion = null;
     }
+
 }

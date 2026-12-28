@@ -42,8 +42,8 @@
 
 .pasos-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 56px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px 56px;
 }
 
 .paso {
@@ -122,12 +122,6 @@
     }
 
 /* ================= EMPLEADOS ================= */
-.empleados-panel {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-}
-
 .empleados-toolbar {
     display: flex;
     gap: 10px;
@@ -210,48 +204,6 @@
     color: #6b7280;
 }
 
-.empleados-seleccionados {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 14px;
-    background: #fff;
-    border: 2px dashed #b7d3ca;
-    border-radius: 12px;
-}
-
-.seleccionados-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 600;
-    color: #374151;
-}
-
-.btn-link {
-    border: none;
-    background: none;
-    color: #ef4444;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-.chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 6px 4px 12px;
-    background: rgba(63, 158, 130, 0.15);
-    border-radius: 9999px;
-    color: #1f6f58;
-    font-size: 13px;
-}
 
 .chip-quitar {
     width: 22px;
@@ -271,12 +223,12 @@
 /* ================= ZONA DE ARCHIVO ================= */
 .drop-zone {
     position: relative;
-    margin-left: 66px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 20px;
+    gap: 2px;
+    padding: 14px;
+    text-align: center;
     background: #f7f7f7;
     border: 2px dashed #4caf50;
     border-radius: 12px;
@@ -299,12 +251,12 @@
     }
 
 .drop-zone-titulo {
-    font-size: 18px;
+    font-size: 15px;
     color: #9ca3af;
 }
 
 .drop-zone-sub {
-    font-size: 15px;
+    font-size: 13px;
     color: #6b7280;
 }
 
@@ -314,17 +266,17 @@
 }
 
 .archivo-seleccionado {
-    margin-left: 66px;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
+    padding: 10px 14px;
     background: #fff;
     border: 1px solid #4caf50;
     border-radius: 12px;
 }
 
     .archivo-seleccionado .chip-quitar {
+        flex-shrink: 0;
         margin-left: auto;
     }
 
@@ -333,8 +285,10 @@
 }
 
 .archivo-info {
+    min-width: 0;
     display: flex;
     flex-direction: column;
+    overflow-wrap: anywhere;
 }
 
     .archivo-info small {
@@ -342,24 +296,29 @@
     }
 
 .mensaje-error {
-    margin: 0 0 0 66px;
+    margin: 0;
     color: #dc2626;
     font-size: 14px;
 }
 
 .mensaje-exito {
-    margin: 0 0 0 66px;
+    margin: 0;
     color: #16a34a;
     font-size: 14px;
 }
 
 /* ================= VISTA PREVIA DEL ARCHIVO ================= */
 .vista-previa {
-    margin: 12px 0 0 66px;
     display: flex;
     flex-direction: column;
     gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
 }
+
+    .vista-previa > * {
+        flex-shrink: 0;
+    }
 
 .vista-previa-resumen {
     font-size: 14px;
@@ -444,13 +403,20 @@
 
 /* ================= BOTONES FINALES ================= */
 .carga-auto-footer {
+    align-self: flex-end;
     display: flex;
-    justify-content: flex-end;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.footer-fila {
+    display: flex;
     gap: 12px;
 }
 
 .btn-limpiar,
-.btn-cargar {
+.btn-cargar,
+.btn-consultar {
     padding: 12px 24px;
     border: none;
     border-radius: 12px;
@@ -472,24 +438,94 @@
         background: #348a71;
     }
 
-    .btn-cargar:disabled {
+.btn-consultar {
+    background: transparent;
+    border: 1px solid #3f9e82;
+    color: #3f9e82;
+}
+
+    .btn-consultar:hover:not(:disabled) {
+        background: rgba(63, 158, 130, 0.12);
+    }
+
+    .btn-cargar:disabled,
+    .btn-consultar:disabled {
         opacity: 0.5;
         cursor: not-allowed;
     }
 
-/* ================= CONSULTA: BLOQUES ================= */
-.actividades-section {
+/* ================= MODAL DE CONSULTA ================= */
+/* El menú superior usa z-index 2000: el modal debe ir por encima */
+.modal-consulta-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+}
+
+.modal-consulta {
+    width: 100%;
+    max-width: 1100px;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+.modal-consulta-header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 18px 24px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.modal-consulta-cerrar {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #6b7280;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+    .modal-consulta-cerrar:hover {
+        background: rgba(107, 114, 128, 0.18);
+    }
+
+.modal-consulta-body {
     display: flex;
     flex-direction: column;
     gap: 20px;
+    padding: 20px 24px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
+/* ================= CONSULTA: BLOQUES ================= */
 .actividades-encabezado {
-    display: grid;
-    grid-template-columns: repeat(4, auto);
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    font-size: 19px;
+    gap: 4px 24px;
+    font-size: 17px;
     font-weight: 700;
+    line-height: 32px;
 }
 
 .enc-titulo {
@@ -501,6 +537,7 @@
 }
 
 .bloque-card {
+    flex-shrink: 0;
     background: #efefef;
     border-radius: 12px;
     overflow: hidden;
@@ -593,6 +630,7 @@
 .actividad-texto {
     margin: 0;
     line-height: 1.35;
+    overflow-wrap: anywhere;
 }
 
 .actividad-badge {
@@ -606,23 +644,76 @@
 
 /* ================= RESPONSIVE ================= */
 @media (max-width: 900px) {
-    .pasos-grid,
-    .empleados-panel {
-        grid-template-columns: 1fr;
+    .pasos-grid {
+        grid-template-columns: minmax(0, 1fr);
         gap: 24px;
+    }
+}
+
+@media (max-width: 600px) {
+    .carga-auto-card {
+        padding: 20px 16px;
+    }
+
+    .paso-header {
+        flex-wrap: wrap;
+    }
+
+    .carga-auto-footer {
+        align-self: stretch;
+    }
+
+    .footer-fila > button {
+        flex: 1;
+        padding: 12px;
+    }
+
+    .modal-consulta-overlay {
+        padding: 10px;
+    }
+
+    .modal-consulta-header {
+        padding: 12px 14px;
+    }
+
+    .modal-consulta-body {
+        gap: 14px;
+        padding: 14px;
     }
 
     .actividades-encabezado {
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        flex-direction: column;
+        font-size: 14px;
+        line-height: 1.4;
     }
 
-    .drop-zone,
-    .archivo-seleccionado,
-    .mensaje-error, 
-    .mensaje-exito,
-    .vista-previa{
-        margin-left: 0;
+    .bloque-header {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 14px;
+    }
+
+        .bloque-header h3 {
+            font-size: 16px;
+        }
+
+    .bloque-body {
+        padding: 12px 14px 16px;
+    }
+
+    .actividad-fila {
+        grid-template-columns: 22px 1fr;
+        gap: 6px 8px;
+    }
+
+    .actividad-num,
+    .actividad-texto {
+        font-size: 15px;
+    }
+
+    .actividad-badge {
+        grid-column: 2;
+        justify-self: start;
     }
 }
 
@@ -636,9 +727,12 @@
 }
 
 [data-theme="dark"] .carga-auto-header p,
-[data-theme="dark"] .paso-header label,
-[data-theme="dark"] .seleccionados-header {
+[data-theme="dark"] .paso-header label {
     color: #d1d5db;
+}
+
+[data-theme="dark"] .enc-dato {
+    color: #e39a9a;
 }
 
 [data-theme="dark"] .carga-auto-card,
@@ -646,9 +740,20 @@
     background: #242731;
 }
 
+[data-theme="dark"] .modal-consulta {
+    background: #1a1c23;
+}
+
+[data-theme="dark"] .modal-consulta-header {
+    border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .modal-consulta-cerrar {
+    color: #d1d5db;
+}
+
 [data-theme="dark"] .paso-input,
 [data-theme="dark"] .empleados-lista,
-[data-theme="dark"] .empleados-seleccionados,
 [data-theme="dark"] .archivo-seleccionado {
     background: #1a1c23;
     border-color: #334155;
