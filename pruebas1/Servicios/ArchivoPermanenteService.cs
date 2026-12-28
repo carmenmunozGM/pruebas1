@@ -34,10 +34,16 @@ namespace pruebas1.Servicios
 
         #region Árbol
 
-        public async Task<List<ArchivoPermanenteNodoDTO>> ObtenerArbol()
+        public async Task<List<ArchivoPermanenteNodoDTO>> ObtenerArbol(
+            string tipoUbicacion = "PERMANENTE",
+            string? estado = null)
         {
-            return await _http.GetFromJsonAsync<List<ArchivoPermanenteNodoDTO>>(
-                "/archivoPermanente/archivo-permanente/arbol")
+            var url =
+                "/archivoPermanente/archivo-permanente/arbol" +
+                $"?tipoUbicacion={Uri.EscapeDataString(tipoUbicacion)}" +
+                $"&estado={Uri.EscapeDataString(estado ?? "")}";
+
+            return await _http.GetFromJsonAsync<List<ArchivoPermanenteNodoDTO>>(url)
                 ?? new List<ArchivoPermanenteNodoDTO>();
         }
 
@@ -223,5 +229,14 @@ namespace pruebas1.Servicios
         }
 
         #endregion
+
+        public async Task<List<ArchivoPermanenteNodoDTO>> ObtenerEnProcesoBaja(
+        string tipoUbicacion = "PERMANENTE")
+        {
+            var url = $"/archivoPermanente/archivo-permanente/en-proceso-baja?tipoUbicacion={Uri.EscapeDataString(tipoUbicacion)}";
+
+            return await _http.GetFromJsonAsync<List<ArchivoPermanenteNodoDTO>>(url)
+                   ?? new List<ArchivoPermanenteNodoDTO>();
+        }
     }
 }

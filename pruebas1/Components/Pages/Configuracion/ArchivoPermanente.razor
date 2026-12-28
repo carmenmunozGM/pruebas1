@@ -4,17 +4,19 @@
 @using pruebas1.Components.DTOs
 @using pruebas1.Servicios
 @using Microsoft.AspNetCore.Components.Forms
+@inject LoginService loginService
 
 @inject ArchivoPermanenteService ArchivoService
 @inject IJSRuntime JS
 
-<div class="archivo-header">
-    <div class="header-info">
-        <h2>Archivo Permanente</h2>
-        <p>Consulta y administración documental.</p>
-    </div>
-</div>
+<div class="pagina-archivo @(modoOscuro ? "modo-oscuro" : "") @(Embebido ? "embebida" : "")">
 
+    <div class="archivo-header">
+        <div class="header-info">
+            <h2>Archivo Permanente</h2>
+            <p>Consulta y administración documental.</p>
+        </div>
+    </div>
 <div class="acciones">
 
     @if (permisosAP?.Cargar == true)
@@ -66,32 +68,64 @@
 
 <div class="archivo-layout">
 
-    <!-- Árbol -->
-    <aside class="tree-panel">
+    <div class="tree-column">
 
-        @if (cargando)
-        {
-            <div class="loading">
-                Cargando estructura...
-            </div>
-        }
-        else if (!Arbol.Any())
-        {
-            <div class="loading">
-                No existen carpetas.
-            </div>
-        }
-        else
-        {
-            @foreach (var nodo in Arbol)
-            {
-                <ArchivoPermanenteNodo Nodo="nodo"
-                                       OnArchivoSeleccionado="SeleccionarDocumento"
-                                       OnAbrirOpciones="AbrirOpcionesNodo" />
-            }
-        }
+        <div class="tabs-bar">
+            <button type="button"
+                    class="tab-btn tab-activos @(pestanaActiva == "ACTIVOS" ? "active" : "")"
+                    @onclick='() => CambiarPestana("ACTIVOS")'>
+                ACTIVOS
+            </button>
+            <button type="button"
+                    class="tab-btn tab-prospectos @(pestanaActiva == "PROSPECTOS" ? "active" : "")"
+                    @onclick='() => CambiarPestana("PROSPECTOS")'>
+                PROSPECTOS
+            </button>
+            <button type="button"
+                    class="tab-btn tab-eventuales @(pestanaActiva == "EVENTUALES" ? "active" : "")"
+                    @onclick='() => CambiarPestana("EVENTUALES")'>
+                EVENTUALES
+            </button>
+            <button type="button"
+                    class="tab-btn tab-proceso @(pestanaActiva == "EN_PROCESO_BAJA" ? "active" : "")"
+                    @onclick='() => CambiarPestana("EN_PROCESO_BAJA")'>
+                EN PROCESO DE BAJA
+            </button>
+            <button type="button"
+                    class="tab-btn tab-baja @(pestanaActiva == "BAJA" ? "active" : "")"
+                    @onclick='() => CambiarPestana("BAJA")'>
+                BAJA
+            </button>
+        </div>
 
-    </aside>
+        <!-- Árbol -->
+        <aside class="tree-panel @(pestanaActiva == "EN_PROCESO_BAJA" ? "panel-proceso-baja" : "")">
+            <div class="tree-list">
+                @if (cargando)
+                {
+                    <div class="loading">
+                        Cargando estructura...
+                    </div>
+                }
+                else if (!Arbol.Any())
+                {
+                    <div class="loading">
+                        No existen carpetas.
+                    </div>
+                }
+                else
+                {
+                    @foreach (var nodo in Arbol)
+                    {
+                        <ArchivoPermanenteNodo Nodo="nodo"
+                                               Nivel="1"
+                                               OnArchivoSeleccionado="SeleccionarDocumento"
+                                               OnAbrirOpciones="AbrirOpcionesNodo" />
+                    }
+                }
+            </div>
+        </aside>
+    </div>
 
     @if (permisosAP?.Visualizar == true)
     {
@@ -112,13 +146,19 @@
         </section>
     }
 
+    </div>
 </div>
 
 @code
 {
     private List<ArchivoPermanenteNodoDTO> Arbol = new();
     private List<ArchivoPermanenteNodoDTO> ArbolOriginal = new();
+    private bool modoOscuro;
 
+    private List<ArchivoPermanenteNodoDTO> ClientesEnProcesoBaja = new();
+    private bool cargandoProcesoBaja;
+
+    private string pestanaActiva = "ACTIVOS";
     private string? documentUrl;
 
     private string _textoBusqueda = "";
@@ -129,40 +169,104 @@
         set
         {
             _textoBusqueda = value;
-            Buscar();
+            AplicarFiltros();
         }
     }
 
     private void SeleccionarCarpetaPadre(ArchivoPermanenteNodoDTO nodo)
     {
-        idCarpetaPadreSeleccionada = nodo.IdSharePoint; // Guardamos el ID de SharePoint de la carpeta seleccionada
+        idCarpetaPadreSeleccionada = nodo.IdSharePoint;
     }
 
     private bool cargando;
+    private bool Actualizando;
     private bool MostrarModalSubir;
     private bool MostrarModalCrearCarpeta;
     private bool MostrarModalOpciones;
 
     private string idCarpetaPadreSeleccionada = "root";
     private ArchivoPermanenteNodoDTO? NodoSeleccionado;
+    [Parameter] public bool Embebido { get; set; }
 
     private PermisosArchivoDTO? permisosAP;
 
     protected override async Task OnInitializedAsync()
     {
-        // Obtener permisos antes de cargar el árbol
+        var usuario = loginService.obtenerUsuarioLogueado();
+        if (usuario != null && !string.IsNullOrEmpty(usuario.NombreUsuario))
+        {
+            modoOscuro = Microsoft.Maui.Storage.Preferences.Get(
+                $"userThemeMode_{usuario.NombreUsuario}", "light") == "dark";
+        }
+
         permisosAP = await ArchivoService.ObtenerMisPermisos();
         await CargarArbol();
+
+        if (pestanaActiva == "BAJA")
+        {
+            await CargarEnProcesoBaja();
+        }
     }
+
     private async Task CargarArbol()
     {
         cargando = true;
 
-        ArbolOriginal = await ArchivoService.ObtenerArbol();
+        ArbolOriginal = await ArchivoService.ObtenerArbol(
+            tipoUbicacion: "PERMANENTE",
+            estado: pestanaActiva);
 
-        Arbol = ArbolOriginal;
-
+        AplicarFiltros();
         cargando = false;
+    }
+
+    private async Task CargarEnProcesoBaja()
+    {
+        cargandoProcesoBaja = true;
+        try
+        {
+            ClientesEnProcesoBaja = await ArchivoService.ObtenerEnProcesoBaja("PERMANENTE");
+        }
+        catch
+        {
+            ClientesEnProcesoBaja = new();
+        }
+        finally
+        {
+            cargandoProcesoBaja = false;
+        }
+    }
+
+    private async Task CambiarPestana(string tab)
+    {
+        if (pestanaActiva == tab)
+        {
+            return;
+        }
+
+        pestanaActiva = tab;
+        documentUrl = null;
+        await CargarArbol();
+
+        if (pestanaActiva == "BAJA")
+        {
+            await CargarEnProcesoBaja();
+        }
+        else
+        {
+            ClientesEnProcesoBaja.Clear();
+        }
+    }
+
+    private void AplicarFiltros()
+    {
+        if (string.IsNullOrWhiteSpace(textoBusqueda))
+        {
+            Arbol = ArbolOriginal;
+            return;
+        }
+
+        Arbol = FiltrarNodos(ArbolOriginal, textoBusqueda.Trim());
     }
 
     private Task AbrirModalSubir()
@@ -216,7 +320,6 @@
             documentUrl = null;
             StateHasChanged();
 
-            // Reemplazo de alert por SweetAlert2 (Swal.fire)
             await JS.InvokeVoidAsync(
                 "Swal.fire",
                 "Atención",
@@ -247,8 +350,6 @@
         return Task.CompletedTask;
     }
 
-    private bool Actualizando;
-
     private async Task ActualizarArchivoPermanente()
     {
         try
@@ -278,7 +379,6 @@
 
             await RecargarArbol();
 
-            // Reemplazo de alert por SweetAlert2 (Swal.fire)
             await JS.InvokeVoidAsync(
                 "Swal.fire",
                 "¡Éxito!",
@@ -293,22 +393,9 @@
         }
     }
 
-    private void Buscar()
-    {
-        if (string.IsNullOrWhiteSpace(textoBusqueda))
-        {
-            Arbol = ArbolOriginal;
-            return;
-        }
-
-        Arbol = FiltrarNodos(
-            ArbolOriginal,
-            textoBusqueda.Trim());
-    }
-
     private List<ArchivoPermanenteNodoDTO> FiltrarNodos(
-    List<ArchivoPermanenteNodoDTO> origen,
-    string texto)
+        List<ArchivoPermanenteNodoDTO> origen,
+        string texto)
     {
         var resultado = new List<ArchivoPermanenteNodoDTO>();
 
