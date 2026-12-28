@@ -78,6 +78,7 @@
 
                     @if (PuestoSeleccionado == null)
                     {
+                        <input class="paso-input" placeholder="Seleccione los empleados" disabled />
                         <p class="paso-ayuda">Primero selecciona el área y el puesto.</p>
                     }
                     else if (!empleadosDelPuesto.Any())
@@ -126,7 +127,14 @@
                              @ondragenter="() => arrastrando = true"
                              @ondragleave="() => arrastrando = false">
                             <InputFile OnChange="OnArchivoSeleccionado" accept=".xlsx" />
-                            <span class="drop-zone-titulo">Arrastre un archivo aquí (.xlsx)</span>
+                            <span class="drop-zone-titulo">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" />
+                                    <path d="M12 12v9" />
+                                    <path d="m8 16 4-4 4 4" />
+                                </svg>
+                                Arrastre un archivo aquí (.xlsx)
+                            </span>
                             <span class="drop-zone-sub">
                                 O <span class="drop-zone-link">seleccione un archivo desde su computadora</span>
                             </span>
@@ -194,39 +202,62 @@
 
             <!-- ===== BOTONES ===== -->
             <div class="carga-auto-footer">
-                <div class="footer-fila">
-                    <button class="btn-limpiar" @onclick="Limpiar">Limpiar</button>
-                    <button class="btn-cargar"
-                            disabled="@(!PuedeCargar || subiendo)"
-                            @onclick="SubirAutoevaluacion">
-                        @(subiendo ? "Cargando..." : "Cargar Autoevaluación")
-                    </button>
-                </div>
+                <button class="btn-limpiar" @onclick="Limpiar">Limpiar</button>
                 <button class="btn-consultar"
                         disabled="@(PuestoSeleccionado == null)"
                         @onclick="AbrirModalBloques">
                     Consultar actual
+                </button>
+                <button class="btn-cargar"
+                        disabled="@(!PuedeCargar || subiendo)"
+                        @onclick="SubirAutoevaluacion">
+                    @(subiendo ? "Cargando..." : "Cargar Autoevaluación")
                 </button>
             </div>
         </div>
     }
 </div>
 
-<!-- ===== MODAL: AUTOEVALUACIÓN ACTUAL DEL PUESTO ===== -->
+<!-- ===== MODAL: ACTIVIDADES DEL PUESTO ===== -->
 @if (mostrarModalBloques && PuestoSeleccionado != null)
 {
     <div class="modal-consulta-overlay">
         <div class="modal-consulta">
 
             <div class="modal-consulta-header">
-                <div class="actividades-encabezado">
-                    <span class="enc-titulo">ACTIVIDADES</span>
-                    <span class="enc-dato">@AreaSeleccionada?.Area</span>
-                    <span class="enc-dato">@PuestoSeleccionado?.Puesto</span>
-                    <span class="enc-dato">TOTAL: @TotalActividades ACTIVIDADES</span>
+                <div class="modal-consulta-icono">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="8" height="4" x="8" y="2" rx="1" />
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        <path d="M12 11h4" />
+                        <path d="M12 16h4" />
+                        <path d="M8 11h.01" />
+                        <path d="M8 16h.01" />
+                    </svg>
+                </div>
+                <div class="modal-consulta-titulo">
+                    <h3>Actividades del puesto</h3>
+                    <p>@AreaSeleccionada?.Area • @PuestoSeleccionado.Puesto</p>
                 </div>
                 <button class="modal-consulta-cerrar" title="Cerrar" @onclick="CerrarModalBloques">✕</button>
             </div>
+
+            @if (bloques.Any())
+            {
+                <div class="modal-consulta-filtros">
+                    <button class="filtro @(FiltroActivo == null ? "activo" : "")"
+                            @onclick="() => filtroPeriodicidad = null">
+                        Todas <span>@TotalActividades</span>
+                    </button>
+                    @foreach (var (nombre, total) in PeriodicidadesDelPuesto)
+                    {
+                        <button class="filtro @(FiltroActivo == nombre ? "activo" : "")"
+                                @onclick="() => filtroPeriodicidad = nombre">
+                            @nombre <span>@total</span>
+                        </button>
+                    }
+                </div>
+            }
 
             <div class="modal-consulta-body">
                 @if (cargandoBloques && !bloques.Any())
@@ -245,12 +276,19 @@
                 {
                     @foreach (var (bloque, i) in bloques.Select((b, idx) => (b, idx)))
                     {
+                        var visibles = ActividadesVisibles(bloque);
+                        if (FiltroActivo != null && !visibles.Any())
+                            continue;
+
                         <div class="bloque-card" @key="bloque">
                             <div class="bloque-header">
-                                <h3>@(i + 1). @bloque.Nombre</h3>
+                                <span class="bloque-num">@(i + 1)</span>
+                                <h4>@bloque.Nombre</h4>
 
                                 <div class="bloque-acciones">
-                                    <span class="bloque-badge">@bloque.Actividades.Count ACTIVIDADES</span>
+                                    <span class="bloque-badge">
+                                        @(FiltroActivo == null ? "" : $"{visibles.Count} de ")@bloque.Actividades.Count @(bloque.Actividades.Count == 1 ? "actividad" : "actividades")
+                                    </span>
 
                                     @if (puedeModificar)
                                     {
@@ -281,19 +319,30 @@
                                 </div>
                             </div>
 
-                            <div class="bloque-body">
-                                @foreach (var (act, j) in bloque.Actividades.Select((a, idx) => (a, idx)))
-                                {
-                                    <div class="actividad-fila">
-                                        <span class="actividad-num">@(j + 1)</span>
-                                        <p class="actividad-texto">@act.Descripcion</p>
-                                        <span class="actividad-badge">@act.Periodicidad.ToUpper()</span>
-                                    </div>
-                                }
-                            </div>
+                            @foreach (var (act, numero) in visibles)
+                            {
+                                <div class="actividad-fila">
+                                    <span class="actividad-num">@numero</span>
+                                    <p class="actividad-texto">@act.Descripcion</p>
+                                    <span class="actividad-badge @(MismoTexto(act.Periodicidad, "Eventual") ? "" : "fija")">@act.Periodicidad</span>
+                                </div>
+                            }
+
+                            @if (puedeModificar)
+                            {
+                                <button class="btn-agregar-actividad"
+                                        disabled="@cargandoBloques"
+                                        @onclick="() => AbrirEditarBloque(bloque, true)">
+                                    + Agregar actividad
+                                </button>
+                            }
                         </div>
                     }
                 }
+            </div>
+
+            <div class="modal-consulta-footer">
+                <button class="btn-limpiar" @onclick="CerrarModalBloques">Cerrar</button>
             </div>
         </div>
     </div>
@@ -302,8 +351,10 @@
 <!-- Se abre encima del modal de arriba; al cerrarlo se vuelve a los bloques -->
 <ModalEditarBloque Visible="@mostrarModalEditar"
                    Bloque="@bloqueEnEdicion"
+                   ConActividadNueva="@conActividadNueva"
                    OnGuardar="GuardarBloqueEditado"
                    OnCerrar="CerrarModalEditar" />
+
 @code {
     // ===== Permisos (vienen de "Permisos Autoevaluación" en Perfiles y permisos) =====
     private bool puedeCargar;
@@ -345,7 +396,8 @@
     private bool mostrarModalBloques;
     private bool mostrarModalEditar;
     private BloqueAutoevaluacionDTO? bloqueEnEdicion;
-
+    private bool conActividadNueva;
+    private string? filtroPeriodicidad; // null = todas
     // ===== Propiedades calculadas =====
     private AreaDTO? AreaSeleccionada =>
         areas.FirstOrDefault(a => a.Clave == areaSeleccionadaId);
@@ -366,6 +418,26 @@
 
     private int TotalActividades => bloques.Sum(b => b.Actividades.Count);
 
+    // ===== Filtro del modal de actividades =====
+    private static readonly string[] Periodicidades =
+        { "Diario", "Semanal", "Quincenal", "Mensual", "Anual", "Eventual" };
+
+    // Solo las periodicidades que sí usa el puesto, con su total
+    private List<(string Nombre, int Total)> PeriodicidadesDelPuesto =>
+        Periodicidades
+            .Select(p => (Nombre: p, Total: bloques.Sum(b => b.Actividades.Count(a => MismoTexto(a.Periodicidad, p)))))
+            .Where(p => p.Total > 0)
+            .ToList();
+
+    // Si al editar o eliminar ya no queda ninguna de esa periodicidad, vuelve a "Todas"
+    private string? FiltroActivo =>
+        PeriodicidadesDelPuesto.Any(p => p.Nombre == filtroPeriodicidad) ? filtroPeriodicidad : null;
+
+    private List<(ActividadBloqueDTO Actividad, int Numero)> ActividadesVisibles(BloqueAutoevaluacionDTO bloque) =>
+        bloque.Actividades
+            .Select((a, i) => (Actividad: a, Numero: i + 1))
+            .Where(x => FiltroActivo == null || MismoTexto(x.Actividad.Periodicidad, FiltroActivo))
+            .ToList();
     private bool PuedeCargar =>
     puedeCargar &&
     PuestoSeleccionado != null &&
@@ -652,13 +724,19 @@ EmpleadosFiltrados.Any() && EmpleadosFiltrados.All(EstaSeleccionado);
     }
 
     // ---------- Bloques ----------
-    private void AbrirModalBloques() => mostrarModalBloques = true;
+   
+    private void AbrirModalBloques()
+    {
+        filtroPeriodicidad = null;
+        mostrarModalBloques = true;
+    }
 
     private void CerrarModalBloques() => mostrarModalBloques = false;
 
-    private void AbrirEditarBloque(BloqueAutoevaluacionDTO bloque)
+    private void AbrirEditarBloque(BloqueAutoevaluacionDTO bloque, bool agregarActividad = false)
     {
         bloqueEnEdicion = bloque;
+        conActividadNueva = agregarActividad;
         mostrarModalEditar = true;
     }
 

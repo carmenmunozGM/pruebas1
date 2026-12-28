@@ -12,13 +12,16 @@
                         <path d="m15 5 4 4" />
                     </svg>
                 </div>
-                <h3>Editar bloque: @nombreOriginal</h3>
+                <div class="modal-bloque-titulo">
+                    <h3>Editar bloque</h3>
+                    <p>@nombreOriginal</p>
+                </div>
                 <button class="modal-bloque-cerrar" title="Cerrar" @onclick="Cerrar">✕</button>
             </div>
 
             <div class="modal-bloque-body">
                 <label class="modal-label">
-                    TÍTULO / NOMBRE DEL BLOQUE <span class="requerido">*</span>
+                    Nombre del bloque <span class="requerido">*</span>
                 </label>
                 <input class="input-titulo"
                        placeholder="Nombre del bloque"
@@ -26,8 +29,8 @@
                        @bind:event="oninput" />
 
                 <div class="actividades-header">
-                    <span class="modal-label">ACTIVIDADES DEL BLOQUE (@borrador.Actividades.Count)</span>
-                    <button class="btn-agregar" @onclick="AgregarActividad">+ AGREGAR ACTIVIDAD</button>
+                    <span class="modal-label">Actividades (@borrador.Actividades.Count)</span>
+                    <button class="btn-agregar" @onclick="AgregarActividad">+ Agregar actividad</button>
                 </div>
 
                 @if (!borrador.Actividades.Any())
@@ -42,6 +45,7 @@
                             <span class="actividad-item-num">@(i + 1)</span>
 
                             <textarea class="actividad-item-texto"
+                                      @ref="ultimaActividad"
                                       rows="3"
                                       placeholder="Describe la actividad..."
                                       @bind="act.Descripcion"
@@ -50,7 +54,7 @@
                             <select class="actividad-item-select" @bind="act.Periodicidad">
                                 @foreach (var p in Periodicidades)
                                 {
-                                    <option value="@p">@p.ToUpper()</option>
+                                    <option value="@p">@p</option>
                                 }
                             </select>
 
@@ -82,6 +86,7 @@
 @code {
     [Parameter] public bool Visible { get; set; }
     [Parameter] public BloqueAutoevaluacionDTO? Bloque { get; set; }
+    [Parameter] public bool ConActividadNueva { get; set; } // abre con una actividad vacía lista para escribir
     [Parameter] public EventCallback<BloqueAutoevaluacionDTO> OnGuardar { get; set; }
     [Parameter] public EventCallback OnCerrar { get; set; }
 
@@ -92,6 +97,8 @@
     private BloqueAutoevaluacionDTO? borrador;
     private string nombreOriginal = string.Empty;
     private bool visibleAnterior;
+    private ElementReference ultimaActividad; // siempre apunta a la última actividad creada
+    private bool enfocarUltima;
 
     protected override void OnParametersSet()
     {
@@ -107,6 +114,9 @@
                 a.Periodicidad = Periodicidades.FirstOrDefault(p =>
                     p.Equals(a.Periodicidad?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "Eventual";
             }
+
+            if (ConActividadNueva)
+                AgregarActividad();
         }
 
         visibleAnterior = Visible;
@@ -118,8 +128,21 @@
         borrador.Actividades.Any() &&
         borrador.Actividades.All(a => !string.IsNullOrWhiteSpace(a.Descripcion));
 
-    private void AgregarActividad() =>
+    private void AgregarActividad()
+    {
         borrador?.Actividades.Add(new ActividadBloqueDTO { Periodicidad = "Eventual" });
+        enfocarUltima = true;
+    }
+
+    // Lleva el cursor (y el scroll) a la actividad recién agregada
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!enfocarUltima || !Visible)
+            return;
+
+        enfocarUltima = false;
+        await ultimaActividad.FocusAsync();
+    }
 
     private void EliminarActividad(ActividadBloqueDTO actividad) =>
         borrador?.Actividades.Remove(actividad);
