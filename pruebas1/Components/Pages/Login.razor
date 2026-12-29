@@ -220,15 +220,14 @@
     // Antes era el contenido de Ingresar(); ahora lo comparten el login normal y el SSO
     private async Task<bool> EntrarAsync(Func<Task<UsuarioLoginDTO>> autenticar)
     {
-        if (!await ValidarHora()) return false;
-
-
         Loading = true;
         mensajeError = string.Empty;
         StateHasChanged();   // muestra el "cargando" también cuando entra por SSO
 
         try
         {
+            if (!await ValidarHora()) return false;
+
             // Login (normal o SSO)
             var usuario = await autenticar();
 
@@ -249,6 +248,11 @@
 
             navigate.NavigateTo("/dia2");
             return true;
+        }
+        catch (HttpRequestException)
+        {
+            mensajeError = "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.";
+            return false;
         }
         catch (Exception ex)
         {
