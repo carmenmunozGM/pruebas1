@@ -206,7 +206,7 @@
                 <button class="btn-consultar"
                         disabled="@(PuestoSeleccionado == null)"
                         @onclick="AbrirModalBloques">
-                    Consultar actual
+                    @(empleadosSeleccionados.Count == 1 ? "Consultar la del empleado" : "Consultar la del puesto")
                 </button>
                 <button class="btn-cargar"
                         disabled="@(!PuedeCargar || subiendo)"
@@ -236,13 +236,28 @@
                     </svg>
                 </div>
                 <div class="modal-consulta-titulo">
-                    <h3>Actividades del puesto</h3>
-                    <p>@AreaSeleccionada?.Area • @PuestoSeleccionado.Puesto</p>
+                    @if (empleadoConsultado == null)
+                    {
+                        <h3>Actividades del puesto</h3>
+                        <p>@AreaSeleccionada?.Area • @PuestoSeleccionado.Puesto</p>
+                    }
+                    else
+                    {
+                        <h3>Autoevaluación de @empleadoConsultado.Nombre</h3>
+                        <p>@AreaSeleccionada?.Area • @PuestoSeleccionado.Puesto</p>
+                        @if (autoevaluacionEmpleado?.Asignada == true)
+                        {
+                            <p>
+                                @(autoevaluacionEmpleado.EsVigente ? "✓ Tiene la versión actual del puesto" : "⚠ No tiene la versión actual del puesto")
+                                • @autoevaluacionEmpleado.Titulo • @autoevaluacionEmpleado.FechaRegistro?.ToString("dd/MM/yyyy")
+                            </p>
+                        }
+                    }
                 </div>
                 <button class="modal-consulta-cerrar" title="Cerrar" @onclick="CerrarModalBloques">✕</button>
             </div>
 
-            @if (bloques.Any())
+            @if (BloquesMostrados.Any())
             {
                 <div class="modal-consulta-filtros">
                     <button class="filtro @(FiltroActivo == null ? "activo" : "")"
@@ -260,21 +275,25 @@
             }
 
             <div class="modal-consulta-body">
-                @if (cargandoBloques && !bloques.Any())
+                @if ((empleadoConsultado == null ? cargandoBloques : cargandoEmpleado) && !BloquesMostrados.Any())
                 {
                     <div class="carga-auto-loading">Cargando actividades...</div>
                 }
-                else if (!string.IsNullOrEmpty(errorBloques))
+                else if (!string.IsNullOrEmpty(empleadoConsultado == null ? errorBloques : errorEmpleado))
                 {
-                    <div class="carga-auto-error">@errorBloques</div>
+                    <div class="carga-auto-error">@(empleadoConsultado == null ? errorBloques : errorEmpleado)</div>
                 }
-                else if (!bloques.Any())
+                else if (!BloquesMostrados.Any())
                 {
-                    <div class="carga-auto-loading">Este puesto todavía no tiene una autoevaluación cargada.</div>
-                }
+                    <div class="carga-auto-loading">
+                        @(empleadoConsultado == null
+                                        ? "Este puesto todavía no tiene una autoevaluación cargada."
+                                        : "Esta persona no tiene actividades de autoevaluación asignadas.")
+            </div>
+                        }
                 else
                 {
-                    @foreach (var (bloque, i) in bloques.Select((b, idx) => (b, idx)))
+                    @foreach (var (bloque, i) in BloquesMostrados.Select((b, idx) => (b, idx)))
                     {
                         var visibles = ActividadesVisibles(bloque);
                         if (FiltroActivo != null && !visibles.Any())
@@ -290,7 +309,7 @@
                                         @(FiltroActivo == null ? "" : $"{visibles.Count} de ")@bloque.Actividades.Count @(bloque.Actividades.Count == 1 ? "actividad" : "actividades")
                                     </span>
 
-                                    @if (puedeModificar)
+                                    @if (puedeModificar && empleadoConsultado == null)
                                     {
                                         <button class="btn-icono btn-editar" title="Editar bloque"
                                                 disabled="@cargandoBloques"
@@ -302,7 +321,7 @@
                                         </button>
                                     }
 
-                                    @if (puedeEliminar)
+                                    @if (puedeEliminar && empleadoConsultado == null)
                                     {
                                         <button class="btn-icono btn-eliminar" title="Eliminar bloque"
                                                 disabled="@cargandoBloques"
@@ -328,7 +347,7 @@
                                 </div>
                             }
 
-                            @if (puedeModificar)
+                            @if (puedeModificar && empleadoConsultado == null)
                             {
                                 <button class="btn-agregar-actividad"
                                         disabled="@cargandoBloques"
@@ -384,8 +403,16 @@
     private const long TamanoMaximo = 10 * 1024 * 1024; // 10 MB
 
     // ===== Bloques =====
-    private List<BloqueAutoevaluacionDTO> bloques = new();
+    private List<BloqueAutoevaluacionDTO> bloques = new(); // los del puesto
 
+    // Persona que se consulta en el modal (null = se consulta la del puesto)
+    private EmpleadoPerfilDTO? empleadoConsultado;
+    private AutoevaluacionEmpleadoDTO? autoevaluacionEmpleado;
+    private bool cargandoEmpleado;
+    private string? errorEmpleado;
+
+    private List<BloqueAutoevaluacionDTO> BloquesMostrados =>
+        empleadoConsultado == null ? bloques : autoevaluacionEmpleado?.Bloques ?? new();
     // ===== Estados =====
     private bool cargando = true;
     private bool cargandoBloques;
@@ -416,7 +443,7 @@
                          || e.Clave.ToString().Contains(textoBusquedaEmpleado.Trim()))
                 .ToList();
 
-    private int TotalActividades => bloques.Sum(b => b.Actividades.Count);
+    private int TotalActividades => BloquesMostrados.Sum(b => b.Actividades.Count);
 
     // ===== Filtro del modal de actividades =====
     private static readonly string[] Periodicidades =
@@ -425,7 +452,7 @@
     // Solo las periodicidades que sí usa el puesto, con su total
     private List<(string Nombre, int Total)> PeriodicidadesDelPuesto =>
         Periodicidades
-            .Select(p => (Nombre: p, Total: bloques.Sum(b => b.Actividades.Count(a => MismoTexto(a.Periodicidad, p)))))
+            .Select(p => (Nombre: p, Total: BloquesMostrados.Sum(b => b.Actividades.Count(a => MismoTexto(a.Periodicidad, p)))))
             .Where(p => p.Total > 0)
             .ToList();
 
@@ -671,13 +698,56 @@ EmpleadosFiltrados.Any() && EmpleadosFiltrados.All(EstaSeleccionado);
         catch (Exception ex)
         {
             bloques = new();
-            errorBloques = "No fue posible consultar las actividades del puesto.";
-            System.Diagnostics.Debug.WriteLine($"Error CargarBloquesDelPuesto: {ex.Message}");
+            errorBloques = MensajeDeError(ex);
         }
         finally
         {
             cargandoBloques = false;
         }
+    }
+
+    private async Task CargarAutoevaluacionDelEmpleado(EmpleadoPerfilDTO empleado)
+    {
+        autoevaluacionEmpleado = null;
+        errorEmpleado = null;
+        cargandoEmpleado = true;
+
+        try
+        {
+            var resultado = await AutoevaluacionService.ObtenerAutoevaluacionDelEmpleado(
+                PuestoSeleccionado!.Clave, empleado.Clave);
+
+            // Si mientras cargaba cerró el modal o abrió a otra persona, se descarta
+            if (empleadoConsultado == empleado)
+                autoevaluacionEmpleado = resultado;
+        }
+        catch (Exception ex)
+        {
+            if (empleadoConsultado == empleado)
+                errorEmpleado = MensajeDeError(ex);
+        }
+        finally
+        {
+            if (empleadoConsultado == empleado)
+                cargandoEmpleado = false;
+        }
+    }
+
+    private static string MensajeDeError(Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"Error al consultar autoevaluación: {ex.Message}");
+
+        if (ex is not HttpRequestException http)
+            return "No fue posible consultar la autoevaluación.";
+
+        return http.StatusCode switch
+        {
+            System.Net.HttpStatusCode.NotFound => "Esta función todavía no está publicada en el servidor.",
+            System.Net.HttpStatusCode.Forbidden => "No tienes permiso para consultar autoevaluaciones.",
+            System.Net.HttpStatusCode.Unauthorized => "Tu sesión expiró. Vuelve a iniciar sesión.",
+            null => "No hay conexión con el servidor.",
+            _ => $"El servidor respondió con un error ({(int)http.StatusCode})."
+        };
     }
 
     private async Task GuardarBloqueEditado(BloqueAutoevaluacionDTO editado)
@@ -724,14 +794,22 @@ EmpleadosFiltrados.Any() && EmpleadosFiltrados.All(EstaSeleccionado);
     }
 
     // ---------- Bloques ----------
-   
-    private void AbrirModalBloques()
+    // Con una sola persona seleccionada se consulta la suya; con ninguna o varias, la del puesto
+    private async Task AbrirModalBloques()
     {
         filtroPeriodicidad = null;
+        empleadoConsultado = empleadosSeleccionados.Count == 1 ? empleadosSeleccionados[0] : null;
         mostrarModalBloques = true;
+
+        if (empleadoConsultado != null)
+            await CargarAutoevaluacionDelEmpleado(empleadoConsultado);
     }
 
-    private void CerrarModalBloques() => mostrarModalBloques = false;
+    private void CerrarModalBloques()
+    {
+        mostrarModalBloques = false;
+        empleadoConsultado = null;
+    }
 
     private void AbrirEditarBloque(BloqueAutoevaluacionDTO bloque, bool agregarActividad = false)
     {

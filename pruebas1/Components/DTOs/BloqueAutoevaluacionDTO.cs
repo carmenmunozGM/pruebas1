@@ -31,4 +31,13 @@ namespace pruebas1.Components.DTOs
 
         public string Periodicidad { get; set; } = "Eventual"; 
     }
+    // Autoevaluación que tiene asignada una persona
+    public class AutoevaluacionEmpleadoDTO
+    {
+        public bool Asignada { get; set; }
+        public bool EsVigente { get; set; }    // true = es la versión actual del puesto
+        public string Titulo { get; set; } = string.Empty;
+        public DateOnly? FechaRegistro { get; set; }
+        public List<BloqueAutoevaluacionDTO> Bloques { get; set; } = new();
+    }
 }
