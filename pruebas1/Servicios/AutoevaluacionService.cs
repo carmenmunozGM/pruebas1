@@ -299,7 +299,13 @@ namespace pruebas1.Servicios
 
             return resultado ?? new List<BloqueAutoevaluacionDTO>();
         }
+        public async Task<AutoevaluacionEmpleadoDTO> ObtenerAutoevaluacionDelEmpleado(int clavePuesto, int clavePersonal)
+        {
+            var resultado = await _http.GetFromJsonAsync<AutoevaluacionEmpleadoDTO>(
+                $"/CargarAutoevaluaciones/puesto/{clavePuesto}/empleado/{clavePersonal}");
 
+            return resultado ?? new AutoevaluacionEmpleadoDTO();
+        }
         public async Task<(bool Ok, string Mensaje)> CargarAutoevaluacion(
     int clavePuesto, IEnumerable<int> clavesEmpleados, byte[] contenidoArchivo, string nombreArchivo)
         {
