@@ -40,14 +40,15 @@
                 case "directorio":
                     <Directorio />
                     break;
-                case "fichaPuesto":
+                case "fichaPuesto": 
                     <FichaPuesto />
                     break;
                 case "archivoPermanente":
-                    <ArchivoPermanente />
+                    <ArchivoPermanente Embebido="true" />
                     break;
                 case "archivoInstitucional":
-                    <ArchivoInstitucional />
+                    <ArchivoInstitucional Embebido="true" />
+                    break;
                     break;
                 case "administrar":
                     <AdministrarAgendas />
@@ -69,6 +70,9 @@
                     break;
                 case "perfiles":
                     <Perfiles />
+                    break;
+                case "cargaAutoevaluacion":
+                    <CargaAutoevaluacion />
                     break;
             }
 

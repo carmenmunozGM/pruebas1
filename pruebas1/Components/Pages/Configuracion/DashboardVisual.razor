@@ -13,8 +13,11 @@
 @inject PerfilesService PerfilesService
 @inject DashboardServicioClienteService DashboardServicioClienteApi
 @using APIProyectoSPEC.DTOs
+@inject ThemeService ThemeService
+@implements IDisposable
 
-<div class="dashboard-shell">
+<div class="dashboard-shell @(EsModoOscuro ? "dark-mode" : "")"
+     data-theme="@(EsModoOscuro ? "dark" : "light")">
     <div class="dashboard-content">
 
         <div class="dashboard-heading">
@@ -419,7 +422,7 @@
         <div class="dash-card table-card table-gap">
             <div class="table-header">
                 <div><h3>👤 Detalle individual</h3><p>Tareas registradas, cumplimiento y vencimientos por empleado.</p></div>
-                    <span class="small-badge">@AeExpected empleados mostrados</span>
+                    <span class="small-badge">@TareasPersonas.Count() empleados mostrados</span>
             </div>
             <div class="table-scroll">
                 <table>
@@ -1060,6 +1063,24 @@
 
     private Dictionary<string, (string Nombre, string Area)> AliasPorUsuario = new();
 
+    private bool EsModoOscuro =>
+    string.Equals(ThemeService.CurrentTheme, "dark", StringComparison.OrdinalIgnoreCase);
+
+    protected override void OnInitialized()
+    {
+        ThemeService.OnChange += OnThemeChanged;
+    }
+
+    private void OnThemeChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ThemeService.OnChange -= OnThemeChanged;
+    }
+
     private static IEnumerable<string> AliasesDe(string? nombre)
     {
         var t = Norm(nombre).Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -1115,6 +1136,18 @@
         return null;
     }
 
+    private string ClaveCatalogo(int idEmpleado, string? nombre)
+    {
+        if (!AdopcionPorId.TryGetValue(idEmpleado, out var emp))
+        {
+            emp = AdopcionPorId.Values.FirstOrDefault(x => Norm(x.Nombre) == Norm(nombre));
+        }
+
+        var clave = Convert.ToString(emp?.ClavePersonal);
+
+        return string.IsNullOrWhiteSpace(clave) || clave == "0" ? "—" : clave;
+    }
+
     private int TotalCombinado => TaskCompleted + TaskPending + TaskDays;
     private IEnumerable<EmpleadoDetalleDTO> PeopleRows = new List<EmpleadoDetalleDTO>();
 
@@ -1138,7 +1171,7 @@
         ))
         .OrderBy(a => a.Name);
 
-    private record FilaPersona(int Clave,string Nombre,string Area,int Registradas,int EnFecha,int Pendientes,int Vencidas,double Cumplimiento);
+    private record FilaPersona(string Clave, string Nombre, string Area, int Registradas, int EnFecha, int Pendientes, int Vencidas, double Cumplimiento);
 
     private IEnumerable<FilaPersona> TareasPersonas =>
 TareasDuracionFiltradas
@@ -1154,24 +1187,7 @@ TareasDuracionFiltradas
             ? NombreDeTarea(first).Trim().ToUpper()
             : first.EmpleadoNombre.Trim().ToUpper();
 
-        int claveReal = g.Select(x => x.ClavePersonal).FirstOrDefault(c => c > 0);
-
-        if (claveReal <= 0 && EmpleadosPorId != null)
-        {
-            claveReal = g
-                .Where(x => x.EmpleadoId > 0 && EmpleadosPorId.TryGetValue(x.EmpleadoId, out var emp) && emp.ClavePersonal > 0)
-                .Select(x => EmpleadosPorId[x.EmpleadoId].ClavePersonal)
-                .FirstOrDefault();
-        }
-
-        if (claveReal <= 0)
-        {
-            int clavePerfil = ObtenerClaveEmpleado(first, nombreCompleto);
-            if (clavePerfil > 0)
-            {
-                claveReal = clavePerfil;
-            }
-        }
+        string clave = ClaveCatalogo(first.EmpleadoId, NombreDeTarea(first));
 
         int registradas = g.Count();
 
@@ -1190,7 +1206,7 @@ TareasDuracionFiltradas
             : Math.Round(enFecha * 100.0 / registradas, 1);
 
         return new FilaPersona(
-            claveReal,
+            clave,
             nombreCompleto,
             AreaDeTarea(first),
             registradas,
@@ -1205,28 +1221,21 @@ TareasDuracionFiltradas
     private static string ClaveDeTarea(TareaDuracionDTO t) =>
     (t.EmpleadoNombre ?? "").Replace("Empleado ID:", "").Trim();
 
-    private int AeClave(TotalAutoevaluacionesDTO p)
+    private string AeClave(TotalAutoevaluacionesDTO p)
     {
-        if (p == null) return 0;
+        if (p == null) return "—";
 
-        // 1. Buscar en EmpleadosPorId
-        if (p.Id > 0 && EmpleadosPorId != null && EmpleadosPorId.TryGetValue(p.Id, out var emp) && emp.ClavePersonal > 0)
+        // 1. Buscar por Id en el catálogo de "Uso de la agenda"
+        if (!AdopcionPorId.TryGetValue(p.Id, out var emp))
         {
-            return emp.ClavePersonal;
+            // 2. Respaldo por nombre en el mismo catálogo
+            string nombre = Norm(AeNombre(p));
+            emp = AdopcionPorId.Values.FirstOrDefault(x => Norm(x.Nombre) == nombre);
         }
 
-        // 2. Respaldo por nombre en _empleadosPerfiles
-        string nombreRef = AeNombre(p);
-        if (_empleadosPerfiles != null && !string.IsNullOrWhiteSpace(nombreRef))
-        {
-            var perfil = _empleadosPerfiles.FirstOrDefault(x =>
-                !string.IsNullOrWhiteSpace(x.Nombre) && Norm(x.Nombre) == Norm(nombreRef));
+        var clave = Convert.ToString(emp?.ClavePersonal);
 
-            if (perfil != null && perfil.Clave > 0)
-                return perfil.Clave;
-        }
-
-        return 0;
+        return string.IsNullOrWhiteSpace(clave) || clave == "0" ? "—" : clave;
     }
 
     private string AeNombre(TotalAutoevaluacionesDTO p)
@@ -1291,6 +1300,10 @@ TareasDuracionFiltradas
     private IEnumerable<TareaDuracionDTO> TareasDuracionFiltradas =>
     TaskDuracionList.Where(t =>
     {
+        // Solo empleados activos del catálogo
+        if (!AdopcionPorId.ContainsKey(t.EmpleadoId))
+            return false;
+
         // 1. Filtro por Área
         if (AreaActivaNombre != null && Norm(AreaDeTarea(t)) != Norm(AreaActivaNombre))
             return false;
@@ -1302,18 +1315,14 @@ TareasDuracionFiltradas
         // 3. Filtro estricto por Periodo
         if (!string.IsNullOrWhiteSpace(Active.Year) && int.TryParse(Active.Year, out int anioFiltro))
         {
-            int mesDesde = string.IsNullOrWhiteSpace(Active.MonthFrom) ? 1 : int.Parse(Active.MonthFrom);
-            int mesHasta = string.IsNullOrWhiteSpace(Active.MonthTo) ? 12 : int.Parse(Active.MonthTo);
+            int mesDesde = int.TryParse(Active.MonthFrom, out var m1) ? m1 : 1;
+            int mesHasta = int.TryParse(Active.MonthTo, out var m2) ? m2 : 12;
 
-            if (t.FechaInicio.HasValue)
-            {
-                if (t.FechaInicio.Value.Year != anioFiltro) return false;
-                if (t.FechaInicio.Value.Month < mesDesde || t.FechaInicio.Value.Month > mesHasta) return false;
-            }
-            else
-            {
+            DateTime desde = new DateTime(anioFiltro, mesDesde, 1);
+            DateTime hasta = new DateTime(anioFiltro, mesHasta, 1).AddMonths(1);
+
+            if (!t.FechaInicio.HasValue || t.FechaInicio.Value < desde || t.FechaInicio.Value >= hasta)
                 return false;
-            }
         }
 
         return true;
@@ -1400,7 +1409,7 @@ TareasDuracionFiltradas
 
     private IEnumerable<TotalAutoevaluacionesDTO> AeTabla =>
     AeFiltrados
-        .Where(p => EnCatalogo(p.Id))
+        .Where(p => EmpleadosPorId.TryGetValue(p.Id, out var emp) && emp.ClavePersonal > 0)
         .GroupBy(p => p.Id)
         .Select(g => g.First())
         .OrderBy(p => AeNombre(p));
@@ -1632,8 +1641,6 @@ TareasDuracionFiltradas
                 AeNotRegisteredApi = resumenAe.aeNotRegistered;
                 AeComplianceApi = resumenAe.aeCompliance;
             }
-            var detalle = await AutoevaluacionService.ObtenerDetalleIndividualAsync();
-            DetalleEmpleados = detalle.GroupBy(p => p.Id).Select(g => g.First()).ToList();
 
             // Nombres duplicados con distinto Id
             var duplicados = AeTabla
@@ -1732,6 +1739,9 @@ TareasDuracionFiltradas
     private async Task CargarAutoevaluacionesPorPeriodoAsync()
     {
         var (desde, hasta) = ObtenerPeriodoAutoevaluacion();
+
+        var detalle = await AutoevaluacionService.ObtenerDetalleIndividualAsync(desde, hasta);
+        DetalleEmpleados = detalle.GroupBy(p => p.Id).Select(g => g.First()).ToList();
     }
 
     private async Task CargarTareasPeriodoAsync()
@@ -1869,7 +1879,9 @@ TareasDuracionFiltradas
         int? mEnd = int.TryParse(Active.MonthTo, out var me) ? me : null;
 
         await Task.WhenAll(
+            CargarAutoevaluacionesPorPeriodoAsync(),
             CargarAdopcionAsync(Active.Year, Active.MonthFrom, Active.MonthTo, Active.Area, Active.Person),
+            CargarAutoevaluacionesPorPeriodoAsync(),
             CargarAutoevaluacionesPorPeriodoAsync(),
             CargarTareasPeriodoAsync(),
             CargarDashboardOrdenesAsync(anio, mStart, mEnd, Active.Area, Active.Person), // <-- NUEVO

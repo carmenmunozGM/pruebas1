@@ -3,22 +3,24 @@
     font-size: 14px;
 }
 
-.tree-folder {
+.tree-folder,
+.tree-file {
     display: flex;
     align-items: flex-start;
     gap: 6px;
-    padding: 6px 8px;
-    cursor: pointer;
     border-radius: 6px;
+    cursor: pointer;
     transition: .15s;
+}
+
+.tree-folder {
+    padding: 6px 8px;
 }
 
     .tree-folder:hover {
         background: #edf4ff;
     }
-.swal2-container {
-    z-index: 999999 !important;
-}
+
 .tree-children {
     margin-left: 22px;
     border-left: 1px solid #e3e3e3;
@@ -26,14 +28,8 @@
 }
 
 .tree-file {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
     padding: 5px 8px;
     margin: 2px 0;
-    cursor: pointer;
-    border-radius: 6px;
-    transition: .15s;
     white-space: normal;
     word-break: break-word;
 }
@@ -47,21 +43,14 @@
     overflow-wrap: anywhere;
 }
 
-.arrow {
+.arrow,
+.arrow-empty {
     width: 18px;
     display: inline-block;
     text-align: center;
 }
 
-.arrow-empty {
-    width: 18px;
-    display: inline-block;
-}
-
-[data-theme="dark"] .tree-folder:hover {
-    background: #2f3136;
-}
-
+[data-theme="dark"] .tree-folder:hover,
 [data-theme="dark"] .tree-file:hover {
     background: #2f3136;
 }

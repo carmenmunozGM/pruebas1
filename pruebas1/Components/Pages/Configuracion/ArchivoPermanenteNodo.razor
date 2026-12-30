@@ -1,7 +1,9 @@
 ﻿@using pruebas1.Components.DTOs
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Sections
 
-<div class="tree-node">
+
+<div class="tree-node nivel-@Nivel">
 
     @if (Nodo.EsCarpeta)
     {
@@ -21,21 +23,23 @@
                 <span class="arrow-empty"></span>
             }
 
-            📁 <span class="tree-text" title="@Nodo.Nombre">@Nodo.Nombre</span>
+            <span class="folder-icon" aria-hidden="true">📁</span>
 
+            <span class="tree-text" title="@Nodo.Nombre">
+                @Nodo.Nombre
+            </span>
         </div>
 
         @if (Expandido)
         {
             <div class="tree-children">
-
                 @foreach (var hijo in Nodo.Hijos)
                 {
                     <ArchivoPermanenteNodo Nodo="hijo"
+                                           Nivel="@(Nivel + 1)"
                                            OnArchivoSeleccionado="OnArchivoSeleccionado"
                                            OnAbrirOpciones="OnAbrirOpciones" />
                 }
-
             </div>
         }
     }
@@ -46,17 +50,19 @@
              @oncontextmenu="AbrirOpciones"
              @oncontextmenu:preventDefault="true">
 
-            📄 <span class="tree-text" title="@Nodo.Nombre">@Nodo.Nombre</span>
+            📄
 
+            <span class="tree-text" title="@Nodo.Nombre">
+                @Nodo.Nombre
+            </span>
         </div>
     }
 
 </div>
 
 @code {
-
-    [Parameter]
-    public ArchivoPermanenteNodoDTO Nodo { get; set; } = default!;
+    [Parameter] public ArchivoPermanenteNodoDTO Nodo { get; set; } = default!;
+    [Parameter] public int Nivel { get; set; } = 1;
 
     [Parameter]
     public EventCallback<ArchivoPermanenteNodoDTO> OnArchivoSeleccionado { get; set; }
@@ -66,18 +72,11 @@
 
     private bool Expandido;
 
-    void Toggle()
-    {
-        Expandido = !Expandido;
-    }
+    private void Toggle() => Expandido = !Expandido;
 
-    async Task Seleccionar()
-    {
-        await OnArchivoSeleccionado.InvokeAsync(Nodo);
-    }
+    private async Task Seleccionar()
+        => await OnArchivoSeleccionado.InvokeAsync(Nodo);
 
     private async Task AbrirOpciones(MouseEventArgs e)
-    {
-        await OnAbrirOpciones.InvokeAsync(Nodo);
-    }
+        => await OnAbrirOpciones.InvokeAsync(Nodo);
 }

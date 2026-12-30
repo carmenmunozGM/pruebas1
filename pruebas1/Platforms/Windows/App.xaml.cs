@@ -18,8 +18,15 @@ namespace pruebas1.WinUI
 
             _ = Task.Run(async () =>
             {
-                await Task.Delay(5000); // deja que la app arranque
-                await Updater.CheckForUpdates();
+                await Task.Delay(3000); // deja que la ventana cargue antes de mostrar el aviso
+                try
+                {
+                    await Updater.CheckForUpdates();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Updater] {ex.Message}");
+                }
             });
 
             return app;

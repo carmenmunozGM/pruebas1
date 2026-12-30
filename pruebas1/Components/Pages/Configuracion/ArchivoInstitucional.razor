@@ -5,7 +5,8 @@
 
 @inject ArchivoInstitucionalService ArchivoInstitucionalService
 
-<div class="page-container">
+<div class="page-container"
+     style="@(Embebido ? "padding:0; min-height:0; height:calc(100vh - 170px);" : "")">
 
     <header class="page-header">
 
@@ -161,6 +162,8 @@
     private string? Error;
 
     private string searchTerm = "";
+
+    [Parameter] public bool Embebido { get; set; }
 
     private IEnumerable<ArchivoInstitucionalNodoDTO> CarpetasFiltradas
     {

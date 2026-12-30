@@ -1,175 +1,502 @@
-﻿.archivo-header {
+﻿/* ==========================================
+   ENCABEZADO ARCHIVO PERMANENTE
+========================================== */
+
+.archivo-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px 0 16px 24px;
+    margin: 0 0 20px 0;
+    scroll-margin-top: 80px;
 }
 
-.header-info h2 {
-    margin: 0;
-    font-size: 28px;
-    font-weight: 600;
+.header-info {
+    width: 100%;
+    min-width: 0;
 }
 
-.header-info p {
-    margin-top: 6px;
-    color: #777;
+    .header-info h2 {
+        margin: 0;
+        font-size: 27px;
+        font-weight: 700;
+        color: #202b3c;
+        letter-spacing: -0.6px;
+        line-height: 1.4;
+    }
+
+    .header-info p {
+        margin: 7px 0 0;
+        color: #7b8491;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+/* ==========================================
+   MODO OSCURO
+========================================== */
+
+.modo-oscuro .archivo-header .header-info h2,
+.dark-mode .archivo-header .header-info h2,
+body.dark .archivo-header .header-info h2,
+:host-context([data-theme="dark"]) .header-info h2 {
+    color: #f3f4f6;
 }
-.swal2-container {
-    z-index: 999999 !important;
+
+.modo-oscuro .archivo-header .header-info p,
+.dark-mode .archivo-header .header-info p,
+body.dark .archivo-header .header-info p,
+:host-context([data-theme="dark"]) .header-info p {
+    color: #9ca3af;
 }
+
+.modo-oscuro .tabs-bar,
+.modo-oscuro .tree-panel,
+.modo-oscuro .viewer-panel,
+.dark-mode .tabs-bar,
+.dark-mode .tree-panel,
+.dark-mode .viewer-panel,
+body.dark .tabs-bar,
+body.dark .tree-panel,
+body.dark .viewer-panel,
+:host-context([data-theme="dark"]) .tabs-bar,
+:host-context([data-theme="dark"]) .tree-panel,
+:host-context([data-theme="dark"]) .viewer-panel {
+    background: #1f2430;
+    border-color: #353b4a;
+}
+
+.modo-oscuro .tab-btn.active,
+.dark-mode .tab-btn.active,
+body.dark .tab-btn.active,
+:host-context([data-theme="dark"]) .tab-btn.active {
+    background: #2d3344;
+}
+
+.modo-oscuro .empty-state h3,
+.dark-mode .empty-state h3,
+body.dark .empty-state h3,
+:host-context([data-theme="dark"]) .empty-state h3 {
+    color: #f3f4f6;
+}
+
+.modo-oscuro .empty-icon,
+.dark-mode .empty-icon,
+body.dark .empty-icon,
+:host-context([data-theme="dark"]) .empty-icon {
+    background: #2d3344;
+}
+
+/* ==========================================
+   BARRA DE ACCIONES
+========================================== */
+
 .acciones {
     display: flex;
-    gap: 12px;
     align-items: center;
-    margin: 20px 0;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
 }
 
 .btn-subir,
 .btn-sincronizar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 45px;
+    padding: 0 20px;
     border: none;
-    border-radius: 8px;
-    padding: 10px 18px;
-    cursor: pointer;
+    border-radius: 9px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
+    cursor: pointer;
     transition: all .2s ease;
     white-space: nowrap;
 }
 
 .btn-subir {
-    background: #2d7ff9;
-    color: white;
+    background: #347ff0;
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(52, 127, 240, .15);
 }
 
     .btn-subir:hover {
-        background: #1f69d5;
+        background: #236bd6;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 12px rgba(52, 127, 240, .22);
     }
 
 .btn-sincronizar {
-    background: #16a34a;
-    color: white;
+    background: #199c58;
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(25, 156, 88, .15);
 }
 
     .btn-sincronizar:hover:not(:disabled) {
-        background: #15803d;
-    }
-
-    .btn-subir:active,
-    .btn-sincronizar:active {
-        transform: scale(.97);
+        background: #128349;
+        transform: translateY(-2px);
     }
 
     .btn-sincronizar:disabled {
-        background: #7bc99a;
-        cursor: wait;
-        opacity: .9;
+        opacity: .65;
+        cursor: not-allowed;
     }
 
 .input-busqueda {
     flex: 1;
-    padding: 10px 14px;
-    border: 1px solid #dcdcdc;
-    border-radius: 8px;
-    outline: none;
-    transition: .2s;
+    min-width: 220px;
+    height: 45px;
+    padding: 0 17px;
+    border: 1px solid #dce1e8;
+    border-radius: 9px;
+    background: #fff;
+    color: #344054;
     font-size: 14px;
+    outline: none;
+    transition: all .2s ease;
 }
 
-    .input-busqueda:focus {
-        border-color: #2d7ff9;
+    .input-busqueda::placeholder {
+        color: #9aa2ae;
     }
 
-/* Layout */
+    .input-busqueda:focus {
+        border-color: #347ff0;
+        box-shadow: 0 0 0 3px rgba(52, 127, 240, .12);
+    }
+
+/* ==========================================
+   DISTRIBUCIÓN PRINCIPAL
+========================================== */
 
 .archivo-layout {
     display: grid;
-    grid-template-columns: 360px 1fr;
-    gap: 18px;
-    height: calc(100vh - 210px);
+    grid-template-columns: minmax(360px, 0.38fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: stretch;
+    min-height: 650px;
 }
+
+.tree-column {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ==========================================
+   PESTAÑAS
+========================================== */
+
+.tabs-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 7px;
+    margin-bottom: 12px;
+    background: #f0f2f5;
+    border: 1px solid #e6e9ee;
+    border-radius: 11px;
+    overflow: hidden;
+}
+
+.tab-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 39px;
+    padding: 8px 6px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: normal;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+    .tab-btn:hover {
+        background: rgba(255, 255, 255, .8);
+    }
+
+    .tab-btn.active {
+        background: #fff;
+        border-color: #e1e5eb;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, .07);
+    }
+
+.tab-activos {
+    color: #21834e;
+}
+
+.tab-prospectos {
+    color: #3068c9;
+}
+
+.tab-eventuales {
+    color: #278078;
+}
+
+.tab-proceso {
+    grid-column: span 2;
+    color: #a47725;
+}
+
+.tab-baja {
+    color: #bd4545;
+}
+
+/* ==========================================
+   PANEL DEL ÁRBOL Y SCROLL
+========================================== */
 
 .tree-panel {
-    overflow: auto;
-    border: 1px solid #e5e5e5;
-    border-radius: 10px;
-    padding: 12px;
-    background: white;
+    flex: 1;
+    min-width: 0;
+    height: 650px;
+    max-height: calc(100vh - 300px);
+    min-height: 400px;
+    padding: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e6ec;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(25, 40, 60, .04);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #b8c5d5 #f1f3f6;
 }
 
-.viewer-panel {
-    border: 1px solid #e5e5e5;
-    border-radius: 10px;
-    overflow: hidden;
-    background: white;
-    position: relative;
+    .tree-panel::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .tree-panel::-webkit-scrollbar-track {
+        background: #f1f3f6;
+        border-radius: 10px;
+    }
+
+    .tree-panel::-webkit-scrollbar-thumb {
+        background: #b8c5d5;
+        border-radius: 10px;
+    }
+
+        .tree-panel::-webkit-scrollbar-thumb:hover {
+            background: #8999ad;
+        }
+
+.tree-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 100%;
+    overflow: visible;
 }
 
-.pdf-viewer {
-    width: 100%;
-    height: 100%;
-    border: none;
+/* ==========================================
+   ESTADOS DE CARGA Y VACÍOS
+========================================== */
+
+.loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 180px;
+    color: #8993a1;
+    font-size: 14px;
+    text-align: center;
 }
 
 .empty-state {
-    height: 100%;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
-    color: #888;
+    justify-content: center;
+    height: 100%;
+    min-height: 500px;
+    padding: 30px;
     text-align: center;
 }
 
 .empty-icon {
-    font-size: 60px;
-    margin-bottom: 15px;
-}
-
-.loading {
     display: flex;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
+    width: 82px;
+    height: 82px;
+    margin-bottom: 20px;
+    border-radius: 22px;
+    background: #f0f4fa;
+    font-size: 37px;
+}
+
+.empty-state h3 {
+    margin: 0 0 9px;
+    color: #384456;
+    font-size: 21px;
+    font-weight: 650;
+}
+
+.empty-state p {
+    margin: 0;
+    color: #929ba8;
+    font-size: 14px;
+}
+
+/* ==========================================
+   VISOR DE DOCUMENTOS
+========================================== */
+
+.viewer-panel {
+    min-width: 0;
+    min-height: 650px;
+    background: #ffffff;
+    border: 1px solid #e2e6ec;
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgba(25, 40, 60, .04);
+    overflow: hidden;
+}
+
+.pdf-viewer {
+    display: block;
+    width: 100%;
     height: 100%;
-    color: #777;
+    min-height: 650px;
+    border: none;
+    background: #f8f9fb;
 }
 
-/* DARK MODE */
+/* ==========================================
+   ACCESIBILIDAD Y TRANSICIONES
+========================================== */
 
-[data-theme="dark"] .tree-panel,
-[data-theme="dark"] .viewer-panel {
-    background: #202225;
-    border-color: #444;
+.tab-btn:focus-visible,
+.btn-subir:focus-visible,
+.btn-sincronizar:focus-visible {
+    outline: 3px solid rgba(52, 127, 240, .3);
+    outline-offset: 2px;
 }
 
-[data-theme="dark"] .header-info p,
-[data-theme="dark"] .loading,
-[data-theme="dark"] .empty-state {
-    color: #b7b7b7;
-}
+/* ==========================================
+   RESPONSIVE
+========================================== */
 
-[data-theme="dark"] .input-busqueda {
-    background: #2b2d31;
-    color: white;
-    border-color: #555;
-}
-
-[data-theme="dark"] .btn-subir {
-    background: #3b82f6;
-}
-
-    [data-theme="dark"] .btn-subir:hover {
-        background: #2563eb;
+@media (max-width: 1050px) {
+    .archivo-layout {
+        grid-template-columns: minmax(300px, 0.42fr) minmax(0, 1fr);
+        gap: 14px;
     }
 
-[data-theme="dark"] .btn-sincronizar {
-    background: #22c55e;
+    .acciones {
+        gap: 9px;
+    }
+
+    .btn-subir,
+    .btn-sincronizar {
+        padding: 0 13px;
+        font-size: 13px;
+    }
 }
 
-    [data-theme="dark"] .btn-sincronizar:hover:not(:disabled) {
-        background: #16a34a;
+@media (max-width: 760px) {
+    .archivo-layout {
+        grid-template-columns: 1fr;
     }
 
-    [data-theme="dark"] .btn-sincronizar:disabled {
-        background: #3b7f58;
+    .tree-panel {
+        min-height: 350px;
     }
+
+    .viewer-panel,
+    .pdf-viewer {
+        min-height: 450px;
+    }
+
+    .empty-state {
+        min-height: 400px;
+    }
+
+    .acciones {
+        align-items: stretch;
+    }
+
+    .input-busqueda {
+        flex-basis: 100%;
+    }
+}
+
+@media (max-width: 450px) {
+    .header-info h2 {
+        font-size: 23px;
+    }
+
+    .tab-btn {
+        font-size: 10px;
+        padding: 7px 3px;
+    }
+
+    .btn-subir,
+    .btn-sincronizar {
+        flex: 1 1 100%;
+    }
+}
+
+/* ==========================================
+   AJUSTE AL ALTO DE LA VENTANA
+========================================== */
+
+@media (min-width: 761px) {
+    .pagina-archivo {
+        height: 100vh;
+        box-sizing: border-box;
+        padding: 70px 24px 12px; 
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+        .pagina-archivo .archivo-header {
+            flex-shrink: 0;
+            padding: 0;
+            margin: 0 0 12px;
+        }
+
+        .pagina-archivo .acciones {
+            flex-shrink: 0;
+            margin-bottom: 12px;
+        }
+
+        .pagina-archivo .archivo-layout {
+            flex: 1;
+            min-height: 0;
+            grid-template-rows: minmax(0, 1fr);
+        }
+
+        .pagina-archivo .tree-column {
+            min-height: 0;
+        }
+
+        .pagina-archivo .tree-panel {
+            height: auto;
+            min-height: 0;
+            max-height: none;
+        }
+
+        .pagina-archivo .viewer-panel,
+        .pagina-archivo .pdf-viewer,
+        .pagina-archivo .empty-state {
+            min-height: 0;
+        }
+}
+
+@media (min-width: 761px) {
+    .pagina-archivo.embebida {
+        height: calc(100vh - 170px);
+        padding: 0;
+    }
+}
