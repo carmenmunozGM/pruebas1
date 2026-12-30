@@ -63,12 +63,11 @@ namespace pruebas1
             {
                 return new HttpClient
                 {
-                BaseAddress = new Uri("https://redgm.site:9096/") //SERVIDOR PRODUCCION
-<<<<<<< HEAD
-                  //BaseAddress = new Uri("http://localhost:5231/")     //LOCAL
-=======
-               // BaseAddress = new Uri("http://localhost:5231/")     //LOCAL
->>>>>>> 96ca7821b774afe35eb5ce6532a7cb1ebce51751
+               // BaseAddress = new Uri("https://redgm.site:9096/") //SERVIDOR PRODUCCION
+
+
+               BaseAddress = new Uri("http://localhost:5231/")     //LOCAL
+
                 //BaseAddress = new Uri("https://redgm.site:9097/")  //SERVIDOR PRUEBAS
                 };
             });

@@ -5,21 +5,31 @@
 @page "/"
 @inject LoginService loginService
 @inject NavigationManager navigate
-@inject UsuarioService UsuarioService   
+@inject UsuarioService UsuarioService
 @inject AgendaService AgendaService
 @inject UsuarioState UsuarioState
 @inject HorariosService HorariosService
 
-<EditForm Model="@loginDTO" OnValidSubmit="Ingresar" class="login-container">
-    <DataAnnotationsValidator />
+<main class="gm-login-page">
+    <!-- Marca de agua corporativa completa en el fondo -->
+    <div class="gm-login-watermark" aria-hidden="true"></div>
 
-    <div class="login-card">
-        <!-- Encabezado -->
-        <div class="login-header">
-            <h2>Bienvenido a <span>Grupo Méndez</span></h2>
-            <h3>Agenda GM</h3>
+    <section class="gm-login-card" aria-labelledby="login-title">
+        <!-- Marca de agua / detalle decorativo superior derecho dentro de la tarjeta -->
+        <div class="gm-login-accent" aria-hidden="true"></div>
+
+        <!-- Logotipo superior -->
+        <div class="gm-brand-wrapper">
+            <img  src="/images/logomail.png" alt="Grupo Méndez" class="gm-brand-logo" />
         </div>
-                @if (entrandoPorSso)
+
+        <!-- Encabezado -->
+        <div class="gm-login-header">
+            <h1 id="login-title">Iniciar sesión</h1>
+            <p>Accede al portal corporativo.</p>
+        </div>
+
+        @if (entrandoPorSso)
         {
             <!-- Entrando desde la Red GM: sin campos ni botón, para que nadie interrumpa -->
             <div class="sso-cargando">
@@ -29,73 +39,292 @@
         }
         else
         {
-        <!-- Usuario -->
-        <div class="form-group">
-            <label>Usuario</label>
-            <InputText class="form-control custom-input" @bind-Value="@loginDTO.nombreusuario" />
-            <ValidationMessage For="(() => loginDTO.nombreusuario)" />
-        </div>
+            <EditForm Model="@loginDTO" OnValidSubmit="Ingresar" class="gm-login-form">
+                <DataAnnotationsValidator />
 
-        <!-- Contraseña -->
-        <div class="form-group">
-            <label>Contraseña</label>
-            <InputText type="password" class="form-control custom-input" @bind-Value="@loginDTO.contraseña" />
-            <ValidationMessage For="(() => loginDTO.contraseña)" />
-        </div>
-        <br />
+                <!-- Usuario -->
+                <div class="form-group gm-field">
+                    <label class="gm-label">Usuario</label>
+                    <InputText class="form-control custom-input gm-input"
+                               placeholder="Escribe tu usuario"
+                               autocomplete="username"
+                               @bind-Value="@loginDTO.nombreusuario" />
+                    <ValidationMessage For="(() => loginDTO.nombreusuario)" class="gm-validation" />
+                </div>
 
-        @if (!string.IsNullOrEmpty(mensajeError))
-        {
-            <div class="alert alert-danger" role="alert">
-                @mensajeError
-            </div>
+                <!-- Contraseña -->
+                <div class="form-group gm-field">
+                    <label class="gm-label">Contraseña</label>
+                    <div class="gm-password-wrapper">
+                        <InputText type="@(showPassword ? "text" : "password")"
+                                   class="form-control custom-input gm-input gm-password-input"
+                                   placeholder="Escribe tu contraseña"
+                                   autocomplete="current-password"
+                                   @bind-Value="@loginDTO.contraseña" />
+                        <button type="button"
+                                class="gm-eye-btn"
+                                aria-label="@(showPassword ? "Ocultar contraseña" : "Mostrar contraseña")"
+                                aria-pressed="@showPassword"
+                                @onclick="TogglePasswordVisibility">
+                            @if (showPassword)
+                            {
+                                <!-- Ojo tachado -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                                    <line x1="1" y1="1" x2="23" y2="23" />
+                                </svg>
+                            }
+                            else
+                            {
+                                <!-- Ojo abierto -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                            }
+                        </button>
+                    </div>
+                    <ValidationMessage For="(() => loginDTO.contraseña)" class="gm-validation" />
+                </div>
+
+                @if (!string.IsNullOrEmpty(mensajeError))
+                {
+                    <div class="alert alert-danger gm-alert" role="alert">
+                        @mensajeError
+                    </div>
+                }
+
+                @if (Loading)
+                {
+                    <div class="form-actions">
+                        <button class="btn-login gm-btn-submit" type="button" disabled>
+                            <span class="spinner-grow spinner-grow-sm" aria-hidden="true"></span>
+                            <span role="status">Ingresando...</span>
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <div class="form-actions">
+                        <button type="submit" class="btn-login gm-btn-submit">Iniciar sesión</button>
+                    </div>
+                }
+            </EditForm>
         }
-
-
-        @if (Loading)
-        {
-            <!-- Botón -->
-            <div class="form-actions mt-3">
-                <button class="btn-login" type="button" disabled>
-                    <span class="spinner-grow spinner-grow-sm" aria-hidden="true"></span>
-                    <span role="status">Ingresando...</span>
-                </button>
-            </div>
-        }
-        else
-        {
-            <!-- Botón -->
-            <div class="form-actions mt-3">
-                <button type="submit" class="btn-login">Ingresar</button>
-            </div>
-        }
-        }
-
-    </div>
-</EditForm>
+    </section>
+</main>
 
 <style>
+    .gm-login-page {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 100dvh;
+        width: 100%;
+        overflow: hidden;
+        background: linear-gradient(135deg, #e8eef9 0%, #f7f9fc 53%, #eeeaf7 100%);
+        padding: 2rem 1rem;
+    }
 
-    /* Fondo general */
-    .login-container {
+    /* Marca de agua completa centrada en el fondo */
+    .gm-login-watermark {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image: url('/images/logomail.png');
+        background-position: center center;
+        background-repeat: no-repeat;
+        background-size: min(1650px, 98vw) auto;
+        opacity: 0.14;
+        filter: grayscale(100%) contrast(0.9);
+    }
+
+    .gm-login-card {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 440px;
+        overflow: hidden;
+        border-radius: 22px;
+        border: 1px solid #ffffff;
+        background: rgba(255, 255, 255, 0.96);
+        padding: 2.25rem 2.25rem 1.75rem;
+        box-shadow: 0 24px 80px -36px #425b88;
+    }
+
+    /* Marca de agua / detalle sutil en la esquina superior derecha de la tarjeta */
+    .gm-login-accent {
+        position: absolute;
+        top: -3rem;
+        right: -4.25rem;
+        z-index: 0;
+        width: 21rem;
+        height: 15.5rem;
+        background-image: url('/images/logomail.png');
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: contain;
+        transform: rotate(-14deg);
+        opacity: 0.08;
+        pointer-events: none;
+    }
+
+    .gm-brand-wrapper {
+        position: relative;
+        z-index: 1;
         display: flex;
         justify-content: center;
         align-items: center;
-        height: 100vh;
-        background: linear-gradient(135deg, #0B5A67, #263C63);
-        padding: 1rem;
+        min-height: 36px;
     }
 
-    /* Tarjeta */
-    .login-card {
-        background: #FFFFFF;
-        padding: 2rem;
-        border-radius: 20px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-        width: 100%;
-        max-width: 400px;
+    .gm-brand-logo {
+        max-height: 44px;
+        width: auto;
+        object-fit: contain;
+    }
+
+    .gm-login-header {
+        position: relative;
+        z-index: 1;
+        margin-top: 1.75rem;
         text-align: center;
     }
+
+        .gm-login-header h1 {
+            margin: 0;
+            font-size: 1.9rem;
+            line-height: 1.25;
+            font-weight: 800;
+            letter-spacing: -0.045em;
+            color: #1e293b;
+        }
+
+        .gm-login-header p {
+            margin: 0.5rem 0 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #64748b;
+        }
+
+    .gm-login-form {
+        position: relative;
+        z-index: 1;
+        margin-top: 1.75rem;
+        display: grid;
+        gap: 1rem;
+    }
+
+    .gm-field {
+        display: grid;
+        gap: 0.375rem;
+        margin-bottom: 0;
+    }
+
+    .gm-label {
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 0;
+    }
+
+    .custom-input.gm-input {
+        min-height: 48px;
+        border: 1px solid #8a9bb6;
+        border-radius: 12px;
+        padding: 0.7rem 0.9rem;
+        width: 100%;
+        font-size: 0.95rem;
+        color: #1e293b;
+        background-color: #ffffff;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .custom-input.gm-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .custom-input.gm-input:focus {
+            border-color: #263C63;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(38, 60, 99, 0.14);
+        }
+
+    .gm-password-wrapper {
+        position: relative;
+        display: block;
+    }
+
+    .custom-input.gm-password-input {
+        padding-right: 3rem;
+    }
+
+    .gm-eye-btn {
+        position: absolute;
+        top: 50%;
+        right: 0.5rem;
+        transform: translateY(-50%);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: #475569;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+        .gm-eye-btn:hover {
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+
+    .gm-validation {
+        font-size: 0.8rem;
+        color: #dc2626;
+    }
+
+    .gm-alert {
+        margin-bottom: 0;
+        border-radius: 12px;
+        font-size: 0.875rem;
+    }
+
+    .form-actions {
+        margin-top: 0.25rem;
+    }
+
+    .btn-login.gm-btn-submit {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        min-height: 48px;
+        padding: 0.85rem 1.25rem;
+        border-radius: 12px;
+        border: none;
+        background-color: #263C63;
+        color: #FFFFFF;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.25s ease, transform 0.15s ease;
+    }
+
+        .btn-login.gm-btn-submit:hover:not(:disabled) {
+            background-color: #1b2c49;
+        }
+
+        .btn-login.gm-btn-submit:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
+        }
 
     .sso-cargando {
         display: flex;
@@ -104,67 +333,20 @@
         gap: 1rem;
         padding: 2rem 0;
         color: #263C63;
-        font-size: 1.1rem;
+        font-size: 1.05rem;
+        text-align: center;
     }
 
-    /* Encabezado */
-    .login-header h2 {
-        color: #0B5A67;
-        font-size: 1.6rem;
-        margin-bottom: 0.3rem;
-    }
-
-        .login-header h2 span {
-            color: #263C63;
-            font-weight: bold;
+    @@media (max-width: 576px) {
+        .gm-login-card {
+            padding: 2rem 1.25rem 1.25rem;
         }
-
-    .login-header h3 {
-        color: #263C63;
-        font-size: 1.3rem;
-        margin-bottom: 2rem;
-        font-weight: normal;
     }
-
-    /* Inputs */
-    .custom-input {
-        border: 1px solid #ccc;
-        border-radius: 12px;
-        padding: 0.75rem;
-        width: 100%;
-        margin-top: 0.3rem;
-        font-size: 1rem;
-    }
-
-        .custom-input:focus {
-            border-color: #0B5A67;
-            outline: none;
-            box-shadow: 0 0 4px rgba(11, 90, 103, 0.4);
-        }
-
-    /* Botón */
-    .btn-login {
-        width: 100%;
-        padding: 0.9rem;
-        border-radius: 12px;
-        border: none;
-        background-color: #0B5A67;
-        color: #FFFFFF;
-        font-size: 1.1rem;
-        font-weight: bold;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
-
-        .btn-login:hover {
-            background-color: #263C63;
-        }
-
 </style>
-
 @code {
     public LoginDTO loginDTO { get; set; } = new LoginDTO();
     private bool Loading { get; set; } = false;
+    private bool showPassword { get; set; } = false;
     private string mensajeError = string.Empty;
 
     HoraSistemaDTO? alertaHora;
@@ -175,6 +357,11 @@
 
     // Mientras sea true, en lugar del formulario se muestra "Ingresando desde la Red GM"
     private bool entrandoPorSso;
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
 
     protected override void OnInitialized()
     {
@@ -265,6 +452,7 @@
         }
     }
 }
+
 <ReusableHorarioAlert @key="mostrarAlerta"
                       HoraSistema="alertaHora"
                       Visible="mostrarAlerta" />

@@ -22,13 +22,13 @@
 
         <div class="dashboard-heading">
             <div>
-                <div class="eyebrow">AGENDA GM </div>
+                <div class="eyebrow">AGENDA GM</div>
                 <h1>DASHBOARD</h1>
                 <p>Uso de la aplicación, tareas, órdenes, autoevaluación y servicio al cliente en una sola lectura.</p>
             </div>
-
         </div>
 
+        <!-- FILTROS -->
         <section class="dash-card filters-card">
             <div class="filters-title">
                 <span>⚙️</span>
@@ -41,16 +41,13 @@
             <div class="filters-grid">
                 <label>
                     AÑO
-
                     <select @bind="Year">
-
                         @foreach (var year in Years)
                         {
                             <option value="@year">@year</option>
                         }
                     </select>
                 </label>
-
 
                 <label>
                     PERIODO DESDE
@@ -78,7 +75,6 @@
                     ÁREA
                     <select @bind="AreaFilter" @bind:after="AreaChanged">
                         <option value="">Todo el despacho</option>
-
                         @foreach (var area in AreasFiltro)
                         {
                             <option value="@area.Clave">@area.Area</option>
@@ -86,23 +82,10 @@
                     </select>
                 </label>
 
-                @*   <label>
-                    PERSONA
-                    <select @bind="PersonFilter">
-                        <option value="">Todas las personas</option>
-                        @foreach (var empleado in Empleados.Where(e =>
-                                                string.IsNullOrWhiteSpace(AreaFilter) ||
-                                                e.Area == AreasFiltro.FirstOrDefault(a => a.Clave.ToString() == AreaFilter)?.Area))
-                        {
-                            <option value="@empleado.Nombre">@empleado.Nombre</option>
-                        }
-                    </select>
-                </label> *@
                 <label>
                     PERSONA
                     <select @bind="PersonFilter">
                         <option value="">Todas las personas</option>
-
                         @foreach (var empleado in Empleados.Where(e =>
                                                 string.IsNullOrWhiteSpace(AreaFilter) ||
                                                 e.Area == AreasFiltro.FirstOrDefault(a =>
@@ -117,7 +100,6 @@
                     <button class="btn-primary" @onclick="ApplyFilters">✓ Aplicar filtros</button>
                     <button class="btn-secondary" @onclick="ClearFilters">↺ Limpiar</button>
                 </div>
-
             </div>
 
             @if (!string.IsNullOrWhiteSpace(Active.Area) || !string.IsNullOrWhiteSpace(Active.Person))
@@ -130,908 +112,1237 @@
                         }
         </section>
 
-        <!-- 01 ADOPCIÓN -->
-        <section class="dash-section">
+        <!-- NAVEGACIÓN POR BLOQUES (5 PESTAÑAS) -->
+        <nav class="block-tabs" aria-label="Bloques del dashboard">
+            <button type="button"
+                    class="block-tab @(BloquesActivos.Contains("01") ? "active" : "")"
+                    @onclick='() => ToggleBloque("01")'>
+                <span class="tab-num">01</span>
+                <span>👥 Uso de Agenda</span>
+            </button>
 
-            <div class="section-heading">
+            <button type="button"
+                    class="block-tab @(BloquesActivos.Contains("02") ? "active" : "")"
+                    @onclick='() => ToggleBloque("02")'>
+                <span class="tab-num">02</span>
+                <span>📝 Tareas</span>
+            </button>
 
-                @if (!string.IsNullOrWhiteSpace(ErrorTareas))
-                {
-                    <p class="metric-detail red">@ErrorTareas</p>
-                }
+            <button type="button"
+                    class="block-tab @(BloquesActivos.Contains("03") ? "active" : "")"
+                    @onclick='() => ToggleBloque("03")'>
+                <span class="tab-num">03</span>
+                <span>📑 Órdenes y Trámites</span>
+            </button>
 
-                @if (CargandoAdopcion)
-                {
-                    <p class="muted">Cargando datos de Adopción de Agenda...</p>
-                }
+            <button type="button"
+                    class="block-tab @(BloquesActivos.Contains("04") ? "active" : "")"
+                    @onclick='() => ToggleBloque("04")'>
+                <span class="tab-num">04</span>
+                <span>📋 Autoevaluación</span>
+            </button>
 
-                @if (!string.IsNullOrWhiteSpace(ErrorAdopcion))
-                {
-                    <p class="metric-detail red">@ErrorAdopcion</p>
-                }
-                <div class="section-number">01</div>
-                <div>
-                    <h2>👥 Uso de la agenda gm</h2>
-                    <p>Total de ingresos y usuarios activos para comprobar si la plataforma realmente se utiliza.</p>
-                </div>
+            <button type="button"
+                    class="block-tab @(BloquesActivos.Contains("05") ? "active" : "")"
+                    @onclick='() => ToggleBloque("05")'>
+                <span class="tab-num">05</span>
+                <span>🤝 Servicio al Cliente</span>
+            </button>
+
+            <div class="tab-quick-actions">
+                <button type="button" class="tab-action-btn" @onclick="SeleccionarTodosBloques">Ver todos</button>
+                <button type="button" class="tab-action-btn" @onclick="LimpiarBloques">Limpiar</button>
             </div>
-            @if (HayFiltro)
-            {
-                <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
-            }
+        </nav>
 
-            <div class="metric-grid adoption-grid">
-                <div class="dash-card adoption-card">
-                    <div class="donut" style="@DonutStyle((int)Math.Round(AdopcionDatos.PorcentajeAdopcion), "#6366c1")">
-                        <div class="donut-inner">@AdopcionDatos.PorcentajeAdopcion.ToString("F1")%</div>
-                    </div>
-                    <div>
-                        <div class="metric-label">Adopción</div>
-                        <div class="metric-big">@AdopcionDatos.EmpleadosConActividad de @AdopcionDatos.TotalEmpleados</div>
-                        <div class="metric-detail purple">empleados con actividad</div>
-                    </div>
-                </div>
-
-                <div class="metric-card">
-                    <div class="metric-label">🟢 Con actividad</div>
-                    <div class="metric-value">@AdopcionDatos.EmpleadosConActividad</div>
-                    <div class="metric-detail green">usan Agenda</div>
-                </div>
-
-                <div class="metric-card">
-                    <div class="metric-label">⚪ Sin actividad</div>
-                    <div class="metric-value">@AdopcionDatos.EmpleadosSinActividad</div>
-                    <div class="metric-detail red">sin registro</div>
-                </div>
-
+        @if (!BloquesActivos.Any())
+        {
+            <div class="dash-card" style="text-align:center; padding: 36px 20px;">
+                <h3 style="margin:0 0 8px 0; color:#0f172a;">Selecciona una o más secciones para visualizar</h3>
+                <p style="margin:0; color:#64748b;">Puedes combinar cualquier bloque (por ejemplo, Órdenes y Servicio al Cliente) dando clic arriba.</p>
             </div>
-
-            <div class="two-columns">
-                <div class="dash-card chart-card">
-                    <div class="chart-title">
-                        <span>📊</span>
-                        <div><h3>Adopción por área</h3><p>Porcentaje de personas con actividad.</p></div>
-                    </div>
-
-
-                    <div class="horizontal-bars">
-                        @foreach (var area in AdopcionDatos.Areas)
-                        {
-                            var color = Areas.FirstOrDefault(a =>
-                            a.Name == area.Area || a.Short == area.Area)?.Color ?? "#7f83d9";
-
-                            var nombreCorto = Areas.FirstOrDefault(a =>
-                            a.Name == area.Area || a.Short == area.Area)?.Short ?? area.Area;
-
-                            <div class="hbar-row">
-                                <span>@nombreCorto</span>
-                                <div class="bar-track">
-                                    <div class="bar-fill"
-                                         style="@BarStyle(area.PorcentajeAdopcion, color)">
-                                    </div>
-                                </div>
-                                <b>@area.PorcentajeAdopcion.ToString("F1")%</b>
-                            </div>
-                        }
-                    </div>
-                </div>
-                <div class="dash-card chart-card">
-                    <div class="chart-title">
-                        <span>📈</span>
-                        <div>
-                            <h3>Tendencia de uso</h3>
-                            <p>Evolución mensual de adopción.</p>
-                        </div>
-                    </div>
-
-                    <!-- Contenedor del Gráfico SVG -->
-                    <div class="chart-container" style="position: relative; width: 100%; height: 210px;">
-                        <svg viewBox="0 0 750 200" preserveAspectRatio="none" style="width: 100%; height: 100%; overflow: visible;">
-
-                            <!-- Líneas de la cuadrícula de fondo -->
-                            <line x1="0" y1="20" x2="750" y2="20" stroke="#f0f0f5" stroke-width="1" />
-                            <line x1="0" y1="65" x2="750" y2="65" stroke="#f0f0f5" stroke-width="1" />
-                            <line x1="0" y1="110" x2="750" y2="110" stroke="#f0f0f5" stroke-width="1" />
-                            <line x1="0" y1="155" x2="750" y2="155" stroke="#f0f0f5" stroke-width="1" />
-
-                            @{
-                                var items = AdopcionDatos.TendenciaMensual.ToList();
-                                int total = items.Count;
-                                if (total > 1)
-                                {
-                                    string lineString = "";
-                                    string areaPath = "";
-                                    var coords = new List<(double x, double y, int porcentaje, string mes)>();
-
-                                    for (int i = 0; i < total; i++)
-                                    {
-                                        double x = (double)i / (total - 1) * 700 + 25;
-
-                                        // Soporte seguro: si el porcentaje viene como decimal (ej. 0.85) o entero (85)
-                                        double rawPorc = items[i].PorcentajeAdopcion;
-                                        int porc = rawPorc <= 1.0 && rawPorc > 0 ? (int)Math.Round(rawPorc * 100) : (int)Math.Round(rawPorc);
-
-                                        // Mapeo vertical (100% arriba, 0% abajo)
-                                        double y = 175 - (porc / 100.0 * 155);
-                                        coords.Add((x, y, porc, items[i].NombreMes));
-                                    }
-
-                                    // Curva fluida Bézier
-                                    lineString = $"M {coords[0].x} {coords[0].y}";
-                                    for (int i = 0; i < coords.Count - 1; i++)
-                                    {
-                                        var p1 = coords[i];
-                                        var p2 = coords[i + 1];
-                                        double xc = (p1.x + p2.x) / 2;
-                                        lineString += $" Q {xc} {p1.y}, {p2.x} {p2.y}";
-                                    }
-
-                                    areaPath = $"{lineString} L {coords.Last().x} 180 L {coords.First().x} 180 Z";
-
-                                    <!-- Relleno translúcido -->
-                                    <path d="@areaPath" fill="rgba(99, 102, 193, 0.08)" />
-
-                                    <!-- Línea de tendencia -->
-                                    <path d="@lineString" fill="none" stroke="#6366c1" stroke-width="3" stroke-linecap="round" />
-
-                                    <!-- Puntos -->
-                                    @for (int i = 0; i < coords.Count; i++)
-                                    {
-                                        var pt = coords[i];
-                                        <circle cx="@pt.x" cy="@pt.y" r="4.5" fill="white" stroke="#6366c1" stroke-width="3" />
-                                    }
-                                }
-                            }
-                        </svg>
-                    </div>
-
-                    <!-- Etiquetas del Eje X abreviadas automáticamente a 3 letras -->
-                    <div class="trend-labels" style="display: flex; justify-content: space-between; margin-top: 12px; padding: 0 5px;">
-                        @foreach (var item in AdopcionDatos.TendenciaMensual)
-                        {
-                            var nombreMes = item.NombreMes;
-                            var mesCorto = nombreMes.Length > 3 ? nombreMes.Substring(0, 3).ToUpper() : nombreMes.ToUpper();
-                            <span style="font-size: 10px; color: #7b8494; font-weight: 700; text-align: center; flex: 1;">@mesCorto</span>
-                        }
-                    </div>
-                </div>
-            </div>
-
-            <div class="dash-card table-card">
-                <div class="table-header">
-                    <div><h3>🧑‍💼 Uso individual</h3><p>Quién entra a la Agenda y quién no.</p></div>
-                    <span class="small-badge">    @AdopcionDatos.Empleados.Count personas</span>
-                </div>
-                <div class="table-scroll">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Clave personal</th>
-                                <th>Empleado</th>
-                                <th>Área</th>
-                                <th>Días</th>
-                                <th>Ultima Fecha</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            @foreach (var p in AdopcionDatos.Empleados)
-                            {
-                                <tr>
-                                    <td>@p.ClavePersonal</td>
-                                    <td>@p.Nombre</td>
-                                    <td>@p.Area</td>
-                                    <td>@p.AccesosRegistrados</td>
-                                    <td>@(p.UltimoAcceso?.ToString("dd/MM/yyyy") ?? "Sin registro")</td>
-
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- 02 TAREAS -->
-        <section class="dash-section">
-            <div class="section-heading">
-                <div class="section-number">02</div>
-                <div>
-                    <h2>📝 Bloque de Tareas</h2>
-                    <p>Carga, cumplimiento de fecha y retraso. La lectura sigue despacho → área → empleado.</p>
-                </div>
-            </div>
-
-            @if (HayFiltro)
-            {
-                <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
-            }
-
-            <div class="metric-grid four">
-                <div class="metric-card"><div class="metric-label">📋 Registradas</div><div class="metric-value">@TaskTotal</div></div>
-                <div class="metric-card"><div class="metric-label">⏳ Pendientes</div><div class="metric-value">@TaskPending</div><div class="metric-detail gray">@TaskPendingPct% del total</div></div>
-                <div class="metric-card"><div class="metric-label">✓ Completadas</div><div class="metric-value">@TaskCompleted</div><div class="metric-detail green">@(TaskTotal == 0 ? 0 : Math.Round((double)TaskCompleted * 100 / TaskTotal, 1))% del total</div></div>
-                <div class="metric-card"><div class="metric-label">⚠ Días Recorridos</div><div class="metric-value">@TaskDays</div><div class="metric-detail red">@PorcentajeDiasRecorridos% del total</div></div>
-            </div>
-
-            <div class="two-columns task-columns">
-                <div class="dash-card chart-card">
-                    <div class="chart-title"><span>🍩</span><div><h3>Estado de tareas</h3><p>Distribución del trabajo.</p></div></div>
-                    <div class="donut-panel" style="position: relative; display: flex; align-items: center; justify-content: space-around; padding: 20px 0;">
-                        <div style="position: relative; width: 180px; height: 180px; display: flex; align-items: center; justify-content: center;">
-                            <div class="donut task-donut" style="@TaskDonutStyle(); width: 180px; height: 180px; border-radius: 50%;">
-                                <div class="donut-inner" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;"><span style="font-size: 1.2rem; font-weight: bold; color: #1f2937;">@TaskTotal</span></div>
-                            </div>
-                            <span style="position: absolute; top: 10px; right: -25px; color: #8b5cf6; font-weight: bold; font-size: 0.85rem; background: #fff; padding: 2px 6px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">@PctCompletadas%</span>
-                            <span style="position: absolute; bottom: 20px; right: -25px; color: #f59e0b; font-weight: bold; font-size: 0.85rem; background: #fff; padding: 2px 6px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">@PctPendientes%</span>
-                            <span style="position: absolute; top: 50%; left: -35px; transform: translateY(-50%); color: #ef4444; font-weight: bold; font-size: 0.85rem; background: #fff; padding: 2px 6px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">@PctDiasRecorridos%</span>
-                        </div>
-                        <div class="legend-list" style="flex-grow: 1; max-width: 260px; margin-left: 20px;">
-                            <div><span><i class="legend-dot purple-bg"></i>Completadas</span><div><b style="color: #8b5cf6;">@TaskCompleted</b><span class="legend-pct" style="color: #8b5cf6;"></span></div></div>
-                            <div><span><i class="legend-dot orange-bg"></i>Pendientes</span><div><b style="color: #f59e0b;">@TaskPending</b><span class="legend-pct" style="color: #f59e0b;"></span></div></div>
-                            <div><span><i class="legend-dot red-bg"></i>Días Recorridos</span><div><b style="color: #ef4444;">@TaskDays</b><span class="legend-pct" style="color: #ef4444;"></span></div></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="dash-card chart-card">
-                    <div class="chart-title"><span>⏱️</span><div><h3>Retraso sobre fecha comprometida</h3><p>Cuántos días después se terminó o sigue abierta.</p></div></div>
-                    @foreach (var bucket in DelayBuckets)
+        }
+        <!-- ======================================================= -->
+        <!-- 01 ADOPCIÓN                                             -->
+        <!-- ======================================================= -->
+        @if (BloquesActivos.Contains("01"))
+        {
+            <section class="dash-section">
+                <div class="section-heading">
+                    @if (!string.IsNullOrWhiteSpace(ErrorTareas))
                     {
-                        <div class="delay-item"><div class="delay-head"><span>@bucket.Label</span><b>@bucket.Value</b></div><div class="progress"><div class="progress-fill" style="@BarStyle(TaskOverdue == 0 ? 0 : bucket.Value * 100.0 / TaskOverdue, bucket.Color)"></div></div></div>
+                        <p class="metric-detail red">@ErrorTareas</p>
                     }
-                </div>
-            </div>
 
-            <div class="dash-card table-card">
-                <div class="table-header">
+                    @if (CargandoAdopcion)
+                    {
+                        <p class="muted">Cargando datos de Adopción de Agenda...</p>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(ErrorAdopcion))
+                    {
+                        <p class="metric-detail red">@ErrorAdopcion</p>
+                    }
+
+                    <div class="section-number">01</div>
                     <div>
-                        <h3>🏢 Comparación por área</h3>
-                        <p>Detalle de volumen y cumplimiento.</p>
-                    </div>
-                </div>
-                <div class="table-scroll">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Área</th>
-                                <th>Registradas</th>
-                                <th>En fecha</th>
-                                <th>Pendientes</th>
-                                <th>Vencidas</th>
-                                <th>Cumplimiento</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var a in FilteredTaskAreas)
-                            {
-                                <tr>
-                                    <td>@a.Name</td>
-                                    <td>@a.Total</td>
-                                    <td>@a.OnTime</td>
-                                    <td>@a.Pending</td>
-                                    <td>@a.Overdue</td>
-                                    <td><span class="pill pill-purple">@Percent(a.OnTime, a.Total)%</span></td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-        <div class="dash-card table-card table-gap">
-            <div class="table-header">
-                <div><h3>👤 Detalle individual</h3><p>Tareas registradas, cumplimiento y vencimientos por empleado.</p></div>
-                    <span class="small-badge">@TareasPersonas.Count() empleados mostrados</span>
-            </div>
-            <div class="table-scroll">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Clave</th>
-                            <th>Empleado</th>
-                            <th>Área</th>
-                            <th>Registradas</th>
-                            <th>En fecha</th>
-                            <th>Pendientes</th>
-                            <th>Vencidas</th>
-                            <th>Cumplimiento</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var p in TareasPersonas)
-                        {
-                            <tr>
-                                <td>@p.Clave</td>
-                                <td>@p.Nombre</td>
-                                <td>@p.Area</td>
-                                <td>@p.Registradas</td>
-                                <td>@p.EnFecha</td>
-                                <td>@p.Pendientes</td>
-                                <td>@p.Vencidas</td>
-                                <td><span class="pill pill-purple">@p.Cumplimiento.ToString("0.#")%</span></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        </section>
-
-
-        <!-- 03 ORDENES -->
-        <section class="dash-section">
-            <div class="section-heading">
-                <div class="section-number">03</div>
-                <div><h2>📑 Bloque de Órdenes de trabajo y Trámites</h2><p>Métricas unificadas del despacho (Año 2026).</p></div>
-            </div>
-            @if (HayFiltro)
-            {
-                <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
-            }
-
-            <!-- CUADRÍCULA DE MÉTRICAS -->
-            <div class="metric-grid five">
-                <div class="metric-card"><div class="metric-label">📦 Total</div><div class="metric-value">@DashboardData.Total</div></div>
-                <div class="metric-card"><div class="metric-label">🔴 Vencidas</div><div class="metric-value">@DashboardData.Vencidas</div><div class="metric-detail red">requieren seguimiento</div></div>
-                <div class="metric-card"><div class="metric-label">🟠 Próximas</div><div class="metric-value">@DashboardData.Proximas</div><div class="metric-detail orange">por vencer</div></div>
-                <div class="metric-card"><div class="metric-label">📅 Hoy</div><div class="metric-value">@DashboardData.Hoy</div><div class="metric-detail orange">atención inmediata</div></div>
-                <div class="metric-card"><div class="metric-label">⏳ Pendientes Aceptar</div><div class="metric-value">@DashboardData.PendientesAceptarTerminacion</div><div class="metric-detail">por cerrar orden</div></div>
-            </div>
-
-            <!-- GRÁFICAS -->
-            <div class="two-columns">
-                <!-- Gráfica 1: Días de las órdenes vencidas (Renderizado de barras en px garantizado) -->
-                <div class="dash-card chart-card">
-                    <div class="chart-title"><span>⏳</span><div><h3>Días de las órdenes vencidas</h3><p>Distribución por rangos de días hábiles.</p></div></div>
-                    <div class="column-chart" style="display: flex; gap: 12px; align-items: flex-end; height: 180px; padding-top: 25px;">
-                        @{
-                            var resRangos = RangosAtrasoCalculados;
-                        }
-                        @foreach (var item in resRangos.Lista)
-                        {
-                            int alturaPx = (int)Math.Round((item.Valor / (double)resRangos.Maximo) * 110);
-                            if (item.Valor > 0 && alturaPx < 8) alturaPx = 8; // Altura mínima para que siempre sea visible
-
-                            <div class="column-item" style="flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center;">
-                                <div class="column-value" style="font-weight: bold; font-size: 13px; margin-bottom: 4px;">@item.Valor <span style="font-size:10px; color:#6b7280;">(@item.Porcentaje%)</span></div>
-                                <div class="column-bar-area" style="width: 100%; height: 110px; display: flex; align-items: flex-end; justify-content: center; background: #f3f4f6; border-radius: 4px; padding: 2px;">
-                                    <div class="column-bar" style="width: 80%; height: @(alturaPx)px; background: #3b82f6; border-radius: 3px;"></div>
-                                </div>
-                                <span style="font-size: 11px; margin-top: 6px; font-weight: 600;">@item.Rango</span>
-                            </div>
-                        }
+                        <h2>👥 Uso de la agenda gm</h2>
+                        <p>Total de ingresos y usuarios activos para comprobar si la plataforma realmente se utiliza.</p>
                     </div>
                 </div>
 
-                <!-- Gráfica 2: Histórico por mes (Enero - Diciembre) -->
-                <div class="dash-card chart-card">
-                    <div class="chart-title"><span>📈</span><div><h3>Histórico por mes (Enero - Diciembre)</h3><p>Órdenes vencidas acumuladas por cada mes del año.</p></div></div>
-                    <div class="backlog-chart" style="display: flex; gap: 4px; align-items: flex-end; height: 180px; padding-top: 25px;">
-                        @foreach (var item in HistoricoMensualCalculado)
-                        {
-                            <div class="backlog-column" style="flex: 1; text-align: center;">
-                                <b style="font-size: 10px;">@item.Cantidad</b>
-                                <div class="backlog-bar" style="background: #3b82f6; width: 100%; height:@(item.Cantidad * 2.5 > 110 ? 110 : item.Cantidad * 2.5)px; min-height: @(item.Cantidad > 0 ? "6px" : "2px"); border-radius: 2px;"></div>
-                                <span style="font-size: 9px; display: block; margin-top: 4px; font-weight: 600;">@item.Mes</span>
-                            </div>
-                        }
-                    </div>
-                </div>
-            </div>
+                @if (HayFiltro)
+                {
+                    <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
+                }
 
-            <!-- TABLA 1: COMPARACIÓN POR ÁREA -->
-            <div class="dash-card table-card table-gap">
-                <div class="table-header"><div><h3>🏢 Comparación por área</h3><p>Volumen de órdenes por área oficial del despacho.</p></div></div>
-                <div class="table-scroll">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Área</th>
-                                <th>Vencidas</th>
-                                <th>Próximas</th>
-                                <th>Hoy</th>
-                                <th>Pendientes por aceptar terminación</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var a in TablaAreasCalculada)
-                            {
-                                <tr>
-                                    <td><b>@a.Area</b></td>
-                                    <td><span class="pill" style="background:#fee2e2; color:#991b1b; padding: 2px 8px; border-radius: 12px; font-weight: bold;">@a.Vencidas</span></td>
-                                    <td>@a.Proximas</td>
-                                    <td>@a.Hoy</td>
-                                    <td>@a.PendientesAceptar</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- TABLA 2: ANÁLISIS INDIVIDUAL POR EMPLEADO -->
-            <div class="dash-card table-card table-gap">
-                <div class="table-header">
-                    <div><h3>👤 Análisis individual por empleado</h3><p>Desglose de órdenes vencidas y días hábiles totales de atraso.</p></div>
-                    <span class="small-badge" style="background:#e0e7ff; color:#3730a3; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">@TablaEmpleadosCalculada.Count() empleados mostrados</span>
-                </div>
-                <div class="table-scroll">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Clave personal</th>
-
-                                <th>Nombre Empleado</th>
-                                <th>Área</th>
-                                <th>Órdenes Vencidas</th>
-                                <th>Días hábiles totales de atraso</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var p in TablaEmpleadosCalculada)
-                            {
-                                <tr>
-                                    <td>@p.ClavePersonal</td>
-                                    <td><b>@p.Empleado</b></td>
-                                    <td>@p.Area</td>
-
-                                    <td>
-                                        <span class="pill"
-                                              style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:12px;font-weight:bold;">
-                                            @p.OrdenesVencidas
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <span class="pill"
-                                              style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:12px;font-weight:bold;">
-                                            @p.DiasHabilesAtrasoTotal días
-                                        </span>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-        <!-- 04 AUTOEVALUACION -->
-        <section class="dash-section">
-            <div class="section-heading">
-                <div class="section-number">04</div>
-                <div><h2>📋Bloque de Autoevaluación</h2><p>Separamos tres cosas: cobertura del registro, cumplimiento de actividades y consistencia entre periodos.</p></div>
-            </div>
-            @if (HayFiltro)
-            {
-                <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
-            }
-
-            <div class="metric-grid ae-grid">
-                <div class="dash-card adoption-card">
-                    <div class="donut" style="@DonutStyle((int)Math.Round(AeCoverage), "#7f83d9")"><div class="donut-inner">@AeCoverage.ToString("0.#")%</div></div>
-                    <div><div class="metric-label">Registraron</div><div class="metric-big">@AeRegistered/@AeExpected</div><div class="metric-detail purple">personas con registro</div></div>
-                </div>
-                <div class="metric-card"><div class="metric-label">✓ Registraron</div><div class="metric-value">@AeRegistered</div></div>
-                <div class="metric-card"><div class="metric-label">⚪ No registraron</div><div class="metric-value">@AeNotRegistered</div></div>
-                <div class="metric-card"><div class="metric-label">📈 Cumplimiento</div><div class="metric-value">@AeCompliance.ToString("0.#")%</div><div class="metric-detail purple">actividades declaradas</div></div>
-            </div>
-            <div class="dash-card table-card table-gap">
-                <div class="table-header"><div><h3>👤 Detalle individual</h3><p>Registro y cumplimiento de autoevaluación por empleado.</p></div><span class="small-badge">@AeExpected empleados mostrados</span></div>
-                <div class="table-scroll">
-                    <table>
-                        <thead><tr><th>Clave</th><th>Empleado</th><th>Área</th><th>Cumplimiento</th></tr></thead>
-                        <tbody>
-                            @foreach (var p in AeTabla)
-                            {
-                                <tr>
-                                    <td>@AeClave(p)</td>
-                                    <td>@AeNombre(p)</td>
-                                    <td>@AeArea(p)</td>
-                                    <td>@AeCump(p).ToString("0.#")%</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- 05 SERVICIO -->
-
-        <section class="dash-section">
-
-            <!-- ENCABEZADO -->
-            <div class="section-heading">
-                <div class="section-number">05</div>
-
-                <div>
-                    <h2>🤝 Bloque de Servicio al cliente</h2>
-                    <p>Horas planeadas contra reales, servicios, actividades y reprogramaciones.</p>
-                </div>
-            </div>
-
-            @if (HayFiltro)
-            {
-                <div class="filter-summary">
-                    🔎 Vista filtrada · @ResumenFiltro
-                </div>
-            }
-
-            @if (CargandoServicioCliente)
-            {
-                <div class="dash-card">
-                    Cargando información de Servicio al Cliente...
-                </div>
-            }
-            else if (!string.IsNullOrWhiteSpace(ErrorServicioCliente))
-            {
-                <div class="dash-card">
-                    <p class="text-danger">@ErrorServicioCliente</p>
-                </div>
-            }
-            else
-            {
-                <!-- =====================================
-                     1. INDICADORES PRINCIPALES
-                ====================================== -->
-
-                <div class="metric-grid four">
-
-                    <div class="metric-card">
-                        <div class="metric-label">
-                            🕒 Horas planeadas
+                <div class="metric-grid adoption-grid">
+                    <div class="dash-card adoption-card">
+                        <div class="donut" style="@DonutStyle((int)Math.Round(AdopcionDatos.PorcentajeAdopcion), "#6366c1")">
+                            <div class="donut-inner">@AdopcionDatos.PorcentajeAdopcion.ToString("F1")%</div>
                         </div>
-
-                        <div class="metric-value">
-                            @DashboardCliente.Resumen.HorasPlaneadas.ToString("N2") h
+                        <div>
+                            <div class="metric-label">Adopción</div>
+                            <div class="metric-big">@AdopcionDatos.EmpleadosConActividad de @AdopcionDatos.TotalEmpleados</div>
+                            <div class="metric-detail purple">empleados con actividad</div>
                         </div>
                     </div>
 
                     <div class="metric-card">
-                        <div class="metric-label">
-                            ⏱️ Horas reales
-                        </div>
-
-                        <div class="metric-value">
-                            @DashboardCliente.Resumen.HorasReales.ToString("N2") h
-                        </div>
+                        <div class="metric-label">🟢 Con actividad</div>
+                        <div class="metric-value">@AdopcionDatos.EmpleadosConActividad</div>
+                        <div class="metric-detail green">usan Agenda</div>
                     </div>
 
                     <div class="metric-card">
-                        <div class="metric-label">
-                            ↕ Desviación
-                        </div>
-
-                        <div class="metric-value">
-                            @(DashboardCliente.Resumen.Desviacion >= 0 ? "+" : "")
-                            @DashboardCliente.Resumen.Desviacion.ToString("N2")%
-                        </div>
-
-                        <div class="metric-detail orange">
-                            @FormatearConSigno(DashboardCliente.Resumen.DesviacionHoras) h
-                            real vs planeado
-                        </div>
+                        <div class="metric-label">⚪ Sin actividad</div>
+                        <div class="metric-value">@AdopcionDatos.EmpleadosSinActividad</div>
+                        <div class="metric-detail red">sin registro</div>
                     </div>
-
-                    <div class="metric-card">
-                        <div class="metric-label">
-                            🔁 Reprogramaciones
-                        </div>
-
-                        <div class="metric-value">
-                            @DashboardCliente.Resumen.Reprogramaciones
-                        </div>
-
-                        <div class="metric-detail red">
-                            actividades movidas
-                        </div>
-                    </div>
-
                 </div>
 
-
-                <!-- =====================================
-                     2. SERVICIOS Y EMPRESAS
-                ====================================== -->
-
-                <div class="two-columns client-columns">
-
-                    <!-- PLANEADO VS REAL POR SERVICIO -->
-
+                <div class="two-columns">
                     <div class="dash-card chart-card">
-
                         <div class="chart-title">
                             <span>📊</span>
-
                             <div>
-                                <h3>Planeado vs real por servicio</h3>
-                                <p>Detecta servicios que consumen más tiempo del previsto.</p>
+                                <h3>Adopción por área</h3>
+                                <p>Porcentaje de personas con actividad.</p>
                             </div>
                         </div>
 
-                        <div class="service-list-scroll">
-                            @foreach (var service in DashboardCliente.Servicios
-                                                    .OrderByDescending(s => Math.Max(s.Planeadas, s.Reales)))
+                        <div class="horizontal-bars">
+                            @foreach (var area in AdopcionDatos.Areas)
                             {
-                                <div class="service-comparison-row">
+                                var color = area.PorcentajeAdopcion >= 90 ? "#059669" :
+                                area.PorcentajeAdopcion >= 75 ? "#d97706" : "#dc2626";
 
-                                    <div class="service-comparison-name">
-                                        @service.Servicio
-                                    </div>
+                                var nombreCorto = Areas.FirstOrDefault(a =>
+                                a.Name == area.Area || a.Short == area.Area)?.Short ?? area.Area;
 
-                                    <div class="service-measure">
-
-                                        <span class="service-measure-label">
-                                            Planeado
-                                        </span>
-
-                                        <div class="service-track">
-                                            <div class="service-fill planned-fill"
-                                                 style="@ClientWidthStyle(service.Planeadas, MaxHorasServicios)">
-                                            </div>
+                                <div class="hbar-row">
+                                    <span title="@area.Area">@nombreCorto</span>
+                                    <div class="bar-track">
+                                        <div class="bar-fill"
+                                             style="@BarStyle(area.PorcentajeAdopcion, color)">
                                         </div>
-
-                                        <strong class="service-measure-value">
-                                            @service.Planeadas.ToString("N2") h
-                                        </strong>
-
                                     </div>
-
-                                    <div class="service-measure">
-
-                                        <span class="service-measure-label">
-                                            Real
-                                        </span>
-
-                                        <div class="service-track">
-                                            <div class="service-fill real-fill"
-                                                 style="@ClientWidthStyle(service.Reales, MaxHorasServicios)">
-                                            </div>
-                                        </div>
-
-                                        <strong class="service-measure-value">
-                                            @service.Reales.ToString("N2") h
-                                        </strong>
-
-                                    </div>
-
+                                    <b>@area.PorcentajeAdopcion.ToString("F1")%</b>
                                 </div>
                             }
-
-                            @if (!DashboardCliente.Servicios.Any())
-                            {
-                                <p>No hay servicios para los filtros seleccionados.</p>
-                            }
-
                         </div>
-
-                        <div class="service-legend">
-                            <span>
-                                <i class="legend-dot planned-bg"></i>
-                                Planeado
-                            </span>
-
-                            <span>
-                                <i class="legend-dot real-bg"></i>
-                                Real
-                            </span>
-                        </div>
-
                     </div>
-
-
-                    <!-- EMPRESAS CON MAYOR CARGA -->
 
                     <div class="dash-card chart-card">
-
                         <div class="chart-title">
-                            <span>🏷️</span>
-
+                            <span>📈</span>
                             <div>
-                                <h3>Empresas con mayor carga</h3>
-                                <p>Horas asignadas contra horas reales registradas.</p>
+                                <h3>Tendencia de uso</h3>
+                                <p>Evolución mensual de adopción.</p>
                             </div>
                         </div>
 
-                        <div class="service-list-scroll">
+                        <div class="chart-container" style="position: relative; width: 100%; height: 210px;">
+                            <svg viewBox="0 0 750 200" preserveAspectRatio="none" style="width: 100%; height: 100%; overflow: visible;">
+                                <line x1="0" y1="20" x2="750" y2="20" stroke="#e2e8f0" stroke-width="1" />
+                                <line x1="0" y1="65" x2="750" y2="65" stroke="#e2e8f0" stroke-width="1" />
+                                <line x1="0" y1="110" x2="750" y2="110" stroke="#e2e8f0" stroke-width="1" />
+                                <line x1="0" y1="155" x2="750" y2="155" stroke="#e2e8f0" stroke-width="1" />
 
-                            @foreach (var company in DashboardCliente.Empresas)
-                            {
-                                <div class="company-comparison-row">
+                                @{
+                                    var items = AdopcionDatos.TendenciaMensual.ToList();
+                                    int total = items.Count;
+                                    if (total > 1)
+                                    {
+                                        string lineString = "";
+                                        string areaPath = "";
+                                        var coords = new List<(double x, double y, int porcentaje, string mes)>();
 
-                                    <div class="company-comparison-name">
-                                        @company.Empresa
-                                    </div>
+                                        for (int i = 0; i < total; i++)
+                                        {
+                                            double x = (double)i / (total - 1) * 700 + 25;
+                                            double rawPorc = items[i].PorcentajeAdopcion;
+                                            int porc = rawPorc <= 1.0 && rawPorc > 0 ? (int)Math.Round(rawPorc * 100) : (int)Math.Round(rawPorc);
+                                            double y = 175 - (porc / 100.0 * 155);
+                                            coords.Add((x, y, porc, items[i].NombreMes));
+                                        }
 
-                                    <div class="service-measure">
+                                        lineString = $"M {coords[0].x} {coords[0].y}";
+                                        for (int i = 0; i < coords.Count - 1; i++)
+                                        {
+                                            var p1 = coords[i];
+                                            var p2 = coords[i + 1];
+                                            double xc = (p1.x + p2.x) / 2;
+                                            lineString += $" Q {xc} {p1.y}, {p2.x} {p2.y}";
+                                        }
 
-                                        <span class="service-measure-label">
-                                            Planeado
-                                        </span>
+                                        areaPath = $"{lineString} L {coords.Last().x} 180 L {coords.First().x} 180 Z";
 
-                                        <div class="service-track">
-                                            <div class="service-fill planned-fill"
-                                                 style="@ClientWidthStyle(company.HorasPlaneadas, MaxHorasEmpresas)">
-                                            </div>
-                                        </div>
+                                        <path d="@areaPath" fill="rgba(79, 70, 229, 0.10)" />
+                                        <path d="@lineString" fill="none" stroke="#4f46e5" stroke-width="3.5" stroke-linecap="round" />
 
-                                        <strong class="service-measure-value">
-                                            @company.HorasPlaneadas.ToString("N2") h
-                                        </strong>
-
-                                    </div>
-
-                                    <div class="service-measure">
-
-                                        <span class="service-measure-label">
-                                            Real
-                                        </span>
-
-                                        <div class="service-track">
-                                            <div class="service-fill real-fill"
-                                                 style="@ClientWidthStyle(company.HorasReales, MaxHorasEmpresas)">
-                                            </div>
-                                        </div>
-
-                                        <strong class="service-measure-value">
-                                            @company.HorasReales.ToString("N2") h
-                                        </strong>
-
-                                    </div>
-
-                                </div>
-                            }
-
-                            @if (!DashboardCliente.Empresas.Any())
-                            {
-                                <p>No hay empresas para los filtros seleccionados.</p>
-                            }
-
+                                        @for (int i = 0; i < coords.Count; i++)
+                                        {
+                                            var pt = coords[i];
+                                            <circle cx="@pt.x" cy="@pt.y" r="5" fill="white" stroke="#4f46e5" stroke-width="3" />
+                                        }
+                                    }
+                                }
+                            </svg>
                         </div>
 
-                        <div class="service-legend">
-                            <span>
-                                <i class="legend-dot planned-bg"></i>
-                                Planeado
-                            </span>
-
-                            <span>
-                                <i class="legend-dot real-bg"></i>
-                                Real
-                            </span>
+                        <div class="trend-labels" style="display: flex; justify-content: space-between; margin-top: 12px; padding: 0 5px;">
+                            @foreach (var item in AdopcionDatos.TendenciaMensual)
+                            {
+                                var nombreMes = item.NombreMes;
+                                var mesCorto = nombreMes.Length > 3 ? nombreMes.Substring(0, 3).ToUpper() : nombreMes.ToUpper();
+                                <span style="font-size: 11px; color: #475569; font-weight: 700; text-align: center; flex: 1;">@mesCorto</span>
+                            }
                         </div>
-
                     </div>
-
                 </div>
 
-
-                <!-- =====================================
-                     3. COMPARACION POR AREA
-                ====================================== -->
-
                 <div class="dash-card table-card table-gap">
-
                     <div class="table-header">
                         <div>
-                            <h3>🏢 Comparación por área</h3>
-                            <p>Horas planeadas, reales y reprogramaciones.</p>
+                            <h3>🧑‍💼 Uso individual</h3>
+                            <p>Quién entra a la Agenda y quién no.</p>
                         </div>
+                        <span class="small-badge">@AdopcionDatos.Empleados.Count personas</span>
                     </div>
-
                     <div class="table-scroll">
-
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Área</th>
-                                    <th>Planeadas</th>
-                                    <th>Reales</th>
-                                    <th>Desviación</th>
-                                    <th>Reprogramadas</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-
-                                @foreach (var a in DashboardCliente.Areas.Where(a => a.IdArea > 0))
-                                {
-                                    <tr>
-                                        <td>@a.Area</td>
-
-                                        <td>
-                                            @a.HorasPlaneadas.ToString("N2") h
-                                        </td>
-
-                                        <td>
-                                            @a.HorasReales.ToString("N2") h
-                                        </td>
-
-                                        <td>
-                                            @FormatearConSigno(a.DesviacionHoras) h
-                                        </td>
-
-                                        <td>@a.Reprogramaciones</td>
-                                    </tr>
-                                }
-
-                                @if (!DashboardCliente.Areas.Any())
-                                {
-                                    <tr>
-                                        <td colspan="5">
-                                            No hay información de áreas.
-                                        </td>
-                                    </tr>
-                                }
-
-                            </tbody>
-                        </table>
-
-                    </div>
-
-                </div>
-
-
-                <!-- =====================================
-                     4. DETALLE INDIVIDUAL
-                ====================================== -->
-                <!-- =====================================
-                     4. DETALLE INDIVIDUAL
-                ====================================== -->
-
-                <div class="dash-card table-card table-gap">
-
-                    <div class="table-header">
-                        <div>
-                            <h3>👤 Detalle individual</h3>
-                            <p>Carga de servicio registrada por empleado.</p>
-                        </div>
-
-                        <span class="small-badge"
-                              style="background:#e0e7ff; color:#3730a3; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">
-                            @TablaEmpleadosCalculada.Count() empleados mostrados
-                        </span>
-                    </div>
-
-                    <div class="table-scroll">
-
                         <table>
                             <thead>
                                 <tr>
                                     <th>Clave personal</th>
-                                    <th>Nombre empleado</th>
+                                    <th>Empleado</th>
                                     <th>Área</th>
-                                    <th>Horas</th>
-                                    <th>Actividades</th>
+                                    <th>Días</th>
+                                    <th>Ultima Fecha</th>
                                 </tr>
                             </thead>
-
                             <tbody>
-                                @foreach (var p in DashboardCliente.Empleados)
+                                @foreach (var p in AdopcionDatos.Empleados)
                                 {
                                     <tr>
                                         <td>@p.ClavePersonal</td>
-                                        <td>@p.Empleado</td>
+                                        <td>@p.Nombre</td>
                                         <td>@p.Area</td>
-                                        <td>@p.HorasTotales.ToString("N2") h</td>
-                                        <td>@p.TotalActividades</td>
+                                        <td>@p.AccesosRegistrados</td>
+                                        <td>@(p.UltimoAcceso?.ToString("dd/MM/yyyy") ?? "Sin registro")</td>
                                     </tr>
                                 }
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            </section>
+        }
 
+        <!-- ======================================================= -->
+        <!-- 02 TAREAS                                               -->
+        <!-- ======================================================= -->
+        @if (BloquesActivos.Contains("02"))
+        {
+            <section class="dash-section">
+                <div class="section-heading">
+                    <div class="section-number">02</div>
+                    <div>
+                        <h2>📝 Bloque de Tareas</h2>
+                        <p>Carga, cumplimiento de fecha y retraso. La lectura sigue despacho → área → empleado.</p>
+                    </div>
+                </div>
+
+                @if (HayFiltro)
+                {
+                    <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
+                }
+
+                <div class="metric-grid four">
+                    <div class="metric-card"><div class="metric-label">📋 Registradas</div><div class="metric-value">@TaskTotal</div></div>
+                    <div class="metric-card"><div class="metric-label">⏳ Pendientes</div><div class="metric-value">@TaskPending</div><div class="metric-detail gray">@TaskPendingPct% del total</div></div>
+                    <div class="metric-card"><div class="metric-label">✓ Completadas</div><div class="metric-value">@TaskCompleted</div><div class="metric-detail green">@(TaskTotal == 0 ? 0 : Math.Round((double)TaskCompleted * 100 / TaskTotal, 1))% del total</div></div>
+                    <div class="metric-card"><div class="metric-label">⚠ Días Recorridos</div><div class="metric-value">@TaskDays</div><div class="metric-detail red">@PorcentajeDiasRecorridos% del total</div></div>
+                </div>
+
+                <div class="two-columns task-columns">
+                    <div class="dash-card chart-card">
+                        <div class="chart-title"><span>🍩</span><div><h3>Estado de tareas</h3><p>Distribución del trabajo.</p></div></div>
+                        <div class="donut-panel" style="position: relative; display: flex; align-items: center; justify-content: space-around; padding: 20px 0;">
+                            <div style="position: relative; width: 180px; height: 180px; display: flex; align-items: center; justify-content: center;">
+                                <div class="donut task-donut" style="@TaskDonutStyle(); width: 180px; height: 180px; border-radius: 50%;">
+                                    <div class="donut-inner" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;"><span style="font-size: 1.2rem; font-weight: bold; color: #1f2937;">@TaskTotal</span></div>
+                                </div>
+                                <span style="position: absolute; top: 10px; right: -25px; color: #8b5cf6; font-weight: bold; font-size: 0.85rem; background: #fff; padding: 2px 6px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">@PctCompletadas%</span>
+                                <span style="position: absolute; bottom: 20px; right: -25px; color: #f59e0b; font-weight: bold; font-size: 0.85rem; background: #fff; padding: 2px 6px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">@PctPendientes%</span>
+                                <span style="position: absolute; top: 50%; left: -35px; transform: translateY(-50%); color: #ef4444; font-weight: bold; font-size: 0.85rem; background: #fff; padding: 2px 6px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">@PctDiasRecorridos%</span>
+                            </div>
+                            <div class="legend-list" style="flex-grow: 1; max-width: 260px; margin-left: 20px;">
+                                <div><span><i class="legend-dot purple-bg"></i>Completadas</span><div><b style="color: #8b5cf6;">@TaskCompleted</b><span class="legend-pct" style="color: #8b5cf6;"></span></div></div>
+                                <div><span><i class="legend-dot orange-bg"></i>Pendientes</span><div><b style="color: #f59e0b;">@TaskPending</b><span class="legend-pct" style="color: #f59e0b;"></span></div></div>
+                                <div><span><i class="legend-dot red-bg"></i>Días Recorridos</span><div><b style="color: #ef4444;">@TaskDays</b><span class="legend-pct" style="color: #ef4444;"></span></div></div>
+                            </div>
+                        </div>
                     </div>
 
+                    <div class="dash-card chart-card">
+                        <div class="chart-title"><span>⏱️</span><div><h3>Retraso sobre fecha comprometida</h3><p>Cuántos días después se terminó o sigue abierta.</p></div></div>
+                        @foreach (var bucket in DelayBuckets)
+                        {
+                            <div class="delay-item"><div class="delay-head"><span>@bucket.Label</span><b>@bucket.Value</b></div><div class="progress"><div class="progress-fill" style="@BarStyle(TaskOverdue == 0 ? 0 : bucket.Value * 100.0 / TaskOverdue, bucket.Color)"></div></div></div>
+                        }
+                    </div>
                 </div>
-            }
 
-        </section>
+                <div class="dash-card table-card">
+                    <div class="table-header">
+                        <div>
+                            <h3>🏢 Comparación por área</h3>
+                            <p>Detalle de volumen y cumplimiento.</p>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Área</th>
+                                    <th>Registradas</th>
+                                    <th>En fecha</th>
+                                    <th>Pendientes</th>
+                                    <th>Vencidas</th>
+                                    <th>Cumplimiento</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var a in FilteredTaskAreas)
+                                {
+                                    <tr>
+                                        <td>@a.Name</td>
+                                        <td>@a.Total</td>
+                                        <td>@a.OnTime</td>
+                                        <td>@a.Pending</td>
+                                        <td>@a.Overdue</td>
+                                        <td><span class="pill pill-purple">@Percent(a.OnTime, a.Total)%</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="dash-card table-card table-gap">
+                    <div class="table-header">
+                        <div><h3>👤 Detalle individual</h3><p>Tareas registradas, cumplimiento y vencimientos por empleado.</p></div>
+                        <span class="small-badge">@TareasPersonas.Count() empleados mostrados</span>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Clave</th>
+                                    <th>Empleado</th>
+                                    <th>Área</th>
+                                    <th>Registradas</th>
+                                    <th>En fecha</th>
+                                    <th>Pendientes</th>
+                                    <th>Vencidas</th>
+                                    <th>Cumplimiento</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in TareasPersonas)
+                                {
+                                    <tr>
+                                        <td>@p.Clave</td>
+                                        <td>@p.Nombre</td>
+                                        <td>@p.Area</td>
+                                        <td>@p.Registradas</td>
+                                        <td>@p.EnFecha</td>
+                                        <td>@p.Pendientes</td>
+                                        <td>@p.Vencidas</td>
+                                        <td><span class="pill pill-purple">@p.Cumplimiento.ToString("0.#")%</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        }
+
+        <!-- ======================================================= -->
+        <!-- 03 ORDENES                                              -->
+        <!-- ======================================================= -->
+        @if (BloquesActivos.Contains("03"))
+        {
+            <section class="dash-section">
+                <div class="section-heading">
+                    <div class="section-number">03</div>
+                    <div>
+                        <h2>📑 Bloque de Órdenes de trabajo y Trámites</h2>
+                        <p>Métricas unificadas del despacho (Año 2026).</p>
+                    </div>
+                </div>
+
+                @if (HayFiltro)
+                {
+                    <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
+                }
+
+                <div class="metric-grid five">
+                    <div class="metric-card">
+                        <div class="metric-label">📦 Total</div>
+                        <div class="metric-value">@DashboardData.Total</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">🔴 Vencidas</div>
+                        <div class="metric-value">@DashboardData.Vencidas</div>
+                        <div class="metric-detail red">requieren seguimiento</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">🟠 Próximas</div>
+                        <div class="metric-value">@DashboardData.Proximas</div>
+                        <div class="metric-detail orange">por vencer</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">📅 Hoy</div>
+                        <div class="metric-value">@DashboardData.Hoy</div>
+                        <div class="metric-detail orange">atención inmediata</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">⏳ Pendientes Aceptar</div>
+                        <div class="metric-value">@DashboardData.PendientesAceptarTerminacion</div>
+                        <div class="metric-detail">por cerrar orden</div>
+                    </div>
+                </div>
+
+                <div class="two-columns">
+                    <div class="dash-card chart-card">
+                        <div class="chart-title">
+                            <span>⏳</span>
+                            <div>
+                                <h3>Días de las órdenes vencidas</h3>
+                                <p>Distribución por rangos de días hábiles.</p>
+                            </div>
+                        </div>
+                        <div class="column-chart" style="display: flex; gap: 12px; align-items: flex-end; height: 185px; padding-top: 25px;">
+                            @{
+                                var resRangos = RangosAtrasoCalculados;
+                            }
+                            @foreach (var item in resRangos.Lista)
+                            {
+                                int alturaPx = (int)Math.Round((item.Valor / (double)resRangos.Maximo) * 110);
+                                if (item.Valor > 0 && alturaPx < 8) alturaPx = 8;
+
+                                <div class="column-item" style="flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center;">
+                                    <div class="column-value" style="font-weight: 700; font-size: 13px; margin-bottom: 4px;">
+                                        @item.Valor <span style="font-size:11px; color:#475569;">(@item.Porcentaje%)</span>
+                                    </div>
+                                    <div class="column-bar-area" style="width: 100%; height: 110px; display: flex; align-items: flex-end; justify-content: center; background: #f1f5f9; border-radius: 6px; padding: 2px;">
+                                        <div class="column-bar" style="width: 80%; height: @(alturaPx)px; background: #4f46e5; border-radius: 4px;"></div>
+                                    </div>
+                                    <span style="font-size: 11.5px; margin-top: 6px; font-weight: 700; color: #334155;">@item.Rango</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="dash-card chart-card">
+                        <div class="chart-title">
+                            <span>📈</span>
+                            <div>
+                                <h3>Histórico por mes (Enero - Diciembre)</h3>
+                                <p>Órdenes vencidas acumuladas por cada mes del año.</p>
+                            </div>
+                        </div>
+                        <div class="backlog-chart" style="display: flex; gap: 5px; align-items: flex-end; height: 185px; padding-top: 25px;">
+                            @foreach (var item in HistoricoMensualCalculado)
+                            {
+                                <div class="backlog-column" style="flex: 1; text-align: center;">
+                                    <b style="font-size: 11px; color: #0f172a;">@item.Cantidad</b>
+                                    <div class="backlog-bar" style="background: #4f46e5; width: 100%; height:@(item.Cantidad * 2.5 > 110 ? 110 : item.Cantidad * 2.5)px; min-height: @(item.Cantidad > 0 ? "6px" : "2px"); border-radius: 3px;"></div>
+                                    <span style="font-size: 10px; display: block; margin-top: 4px; font-weight: 700; color: #475569;">@item.Mes</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dash-card table-card table-gap">
+                    <div class="table-header">
+                        <div>
+                            <h3>🏢 Comparación por área</h3>
+                            <p>Volumen de órdenes por área oficial del despacho.</p>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Área</th>
+                                    <th>Vencidas</th>
+                                    <th>Próximas</th>
+                                    <th>Hoy</th>
+                                    <th>Pendientes por aceptar terminación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var a in TablaAreasCalculada)
+                                {
+                                    <tr>
+                                        <td><b>@a.Area</b></td>
+                                        <td><span class="pill" style="background:#fee2e2; color:#991b1b; padding: 3px 10px; border-radius: 12px; font-weight: 700;">@a.Vencidas</span></td>
+                                        <td>@a.Proximas</td>
+                                        <td>@a.Hoy</td>
+                                        <td>@a.PendientesAceptar</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="dash-card table-card table-gap">
+                    <div class="table-header">
+                        <div>
+                            <h3>👤 Análisis individual por empleado</h3>
+                            <p>Desglose de órdenes vencidas y días hábiles totales de atraso.</p>
+                        </div>
+                        <span class="small-badge" style="background:#e0e7ff; color:#3730a3; padding:4px 10px; border-radius:8px; font-size:12px; font-weight:700;">
+                            @TablaEmpleadosCalculada.Count() empleados mostrados
+                        </span>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Clave personal</th>
+                                    <th>Nombre Empleado</th>
+                                    <th>Área</th>
+                                    <th>Órdenes Vencidas</th>
+                                    <th>Días hábiles totales de atraso</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in TablaEmpleadosCalculada)
+                                {
+                                    <tr>
+                                        <td>@p.ClavePersonal</td>
+                                        <td><b>@p.Empleado</b></td>
+                                        <td>@p.Area</td>
+                                        <td>
+                                            <span class="pill" style="background:#fee2e2;color:#991b1b;padding:3px 10px;border-radius:12px;font-weight:700;">
+                                                @p.OrdenesVencidas
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="pill" style="background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:12px;font-weight:700;">
+                                                @p.DiasHabilesAtrasoTotal días
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        }
+
+        <!-- ======================================================= -->
+        <!-- 04 AUTOEVALUACION                                       -->
+        <!-- ======================================================= -->
+         @if (BloquesActivos.Contains("04"))
+        {
+            <section class="dash-section">
+                <div class="section-heading">
+                    <div class="section-number">04</div>
+                    <div>
+                        <h2>📋 Bloque de Autoevaluación</h2>
+                        <p>Separamos tres cosas: cobertura del registro, cumplimiento de actividades y consistencia entre periodos.</p>
+                    </div>
+                </div>
+
+                @if (HayFiltro)
+                {
+                    <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
+                }
+
+                <div class="metric-grid ae-grid">
+                    <div class="dash-card adoption-card">
+                        <div class="donut" style="@DonutStyle((int)Math.Round(AeCoverage), "#4f46e5")">
+                            <div class="donut-inner">@AeCoverage.ToString("0.#")%</div>
+                        </div>
+                        <div>
+                            <div class="metric-label">Registraron</div>
+                            <div class="metric-big">@AeRegistered/@AeExpected</div>
+                            <div class="metric-detail purple">personas con registro</div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">✓ Registraron</div>
+                        <div class="metric-value">@AeRegistered</div>
+                        <div class="metric-detail green">cumplieron registro</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">⚪ No registraron</div>
+                        <div class="metric-value">@AeNotRegistered</div>
+                        <div class="metric-detail red">pendientes de registro</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">📈 Cumplimiento</div>
+                        <div class="metric-value">@AeCompliance.ToString("0.#")%</div>
+                        <div class="metric-detail purple">actividades declaradas</div>
+                    </div>
+                </div>
+
+                <div class="dash-card table-card table-gap">
+                    <div class="table-header">
+                        <div>
+                            <h3>👤 Detalle individual</h3>
+                            <p>Registro y cumplimiento de autoevaluación por empleado.</p>
+                        </div>
+                        <span class="small-badge">@AeExpected empleados mostrados</span>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Clave</th>
+                                    <th>Empleado</th>
+                                    <th>Área</th>
+                                    <th>Cumplimiento</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in AeTabla)
+                                {
+                                    var cump = AeCump(p);
+                                    var badgeStyle = cump >= 90
+                                    ? "background:#dcfce7; color:#166534;"
+                                    : cump >= 70
+                                    ? "background:#fef3c7; color:#92400e;"
+                                    : "background:#fee2e2; color:#991b1b;";
+                                    <tr>
+                                        <td>@AeClave(p)</td>
+                                        <td><b>@AeNombre(p)</b></td>
+                                        <td>@AeArea(p)</td>
+                                        <td>
+                                            <span class="pill" style="@badgeStyle padding: 3px 10px; border-radius: 12px; font-weight: 700;">
+                                                @cump.ToString("0.#")%
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        }
+
+        <!-- ======================================================= -->
+        <!-- 05 SERVICIO AL CLIENTE                                  -->
+        <!-- ======================================================= -->
+        @if (BloquesActivos.Contains("05"))
+        {
+            <section class="dash-section">
+                <div class="section-heading">
+                    <div class="section-number">05</div>
+                    <div>
+                        <h2>🤝 Bloque de Servicio al cliente</h2>
+                        <p>Horas planeadas contra reales, servicios, actividades y reprogramaciones.</p>
+                    </div>
+                </div>
+
+                @if (HayFiltro)
+                {
+                    <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
+                }
+
+                @if (CargandoServicioCliente)
+                {
+                    <div class="dash-card">
+                        Cargando información de Servicio al Cliente...
+                    </div>
+                }
+                else if (!string.IsNullOrWhiteSpace(ErrorServicioCliente))
+                {
+                    <div class="dash-card">
+                        <p class="text-danger">@ErrorServicioCliente</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="metric-grid four">
+                        <div class="metric-card">
+                            <div class="metric-label">🕒 Horas planeadas</div>
+                            <div class="metric-value">@DashboardCliente.Resumen.HorasPlaneadas.ToString("N2") h</div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-label">⏱️ Horas reales</div>
+                            <div class="metric-value">@DashboardCliente.Resumen.HorasReales.ToString("N2") h</div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-label">↕ Desviación</div>
+                            <div class="metric-value">
+                                @(DashboardCliente.Resumen.Desviacion >= 0 ? "+" : "")@DashboardCliente.Resumen.Desviacion.ToString("N2")%
+                            </div>
+                            <div class="metric-detail @(DashboardCliente.Resumen.DesviacionHoras > 0 ? "red" : "green")">
+                                @FormatearConSigno(DashboardCliente.Resumen.DesviacionHoras) h real vs planeado
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-label">🔁 Reprogramaciones</div>
+                            <div class="metric-value">@DashboardCliente.Resumen.Reprogramaciones</div>
+                            <div class="metric-detail red">actividades movidas</div>
+                        </div>
+                    </div>
+
+                    <div class="two-columns client-columns">
+                        <div class="dash-card chart-card">
+                            <div class="chart-title">
+                                <span>📊</span>
+                                <div>
+                                    <h3>Planeado vs real por servicio</h3>
+                                    <p>Detecta servicios que consumen más tiempo del previsto.</p>
+                                </div>
+                            </div>
+
+                            <div class="service-list-scroll">
+                                @foreach (var service in DashboardCliente.Servicios
+                                                        .OrderByDescending(s => Math.Max(s.Planeadas, s.Reales)))
+                                {
+                                    <div class="service-comparison-row">
+                                        <div class="service-comparison-name">@service.Servicio</div>
+
+                                        <div class="service-measure">
+                                            <span class="service-measure-label">Planeado</span>
+                                            <div class="service-track">
+                                                <div class="service-fill planned-fill"
+                                                     style="@ClientWidthStyle(service.Planeadas, MaxHorasServicios)">
+                                                </div>
+                                            </div>
+                                            <strong class="service-measure-value">@service.Planeadas.ToString("N2") h</strong>
+                                        </div>
+
+                                        <div class="service-measure">
+                                            <span class="service-measure-label">Real</span>
+                                            <div class="service-track">
+                                                <div class="service-fill real-fill"
+                                                     style="@ClientWidthStyle(service.Reales, MaxHorasServicios)">
+                                                </div>
+                                            </div>
+                                            <strong class="service-measure-value">@service.Reales.ToString("N2") h</strong>
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (!DashboardCliente.Servicios.Any())
+                                {
+                                    <p>No hay servicios para los filtros seleccionados.</p>
+                                }
+                            </div>
+
+                            <div class="service-legend">
+                                <span><i class="legend-dot planned-bg"></i>Planeado</span>
+                                <span><i class="legend-dot real-bg"></i>Real</span>
+                            </div>
+                        </div>
+
+                        <div class="dash-card chart-card">
+                            <div class="chart-title">
+                                <span>🏷️</span>
+                                <div>
+                                    <h3>Empresas con mayor carga</h3>
+                                    <p>Horas asignadas contra horas reales registradas.</p>
+                                </div>
+                            </div>
+
+                            <div class="service-list-scroll">
+                                @foreach (var company in DashboardCliente.Empresas)
+                                {
+                                    <div class="company-comparison-row">
+                                        <div class="company-comparison-name">@company.Empresa</div>
+
+                                        <div class="service-measure">
+                                            <span class="service-measure-label">Planeado</span>
+                                            <div class="service-track">
+                                                <div class="service-fill planned-fill"
+                                                     style="@ClientWidthStyle(company.HorasPlaneadas, MaxHorasEmpresas)">
+                                                </div>
+                                            </div>
+                                            <strong class="service-measure-value">@company.HorasPlaneadas.ToString("N2") h</strong>
+                                        </div>
+
+                                        <div class="service-measure">
+                                            <span class="service-measure-label">Real</span>
+                                            <div class="service-track">
+                                                <div class="service-fill real-fill"
+                                                     style="@ClientWidthStyle(company.HorasReales, MaxHorasEmpresas)">
+                                                </div>
+                                            </div>
+                                            <strong class="service-measure-value">@company.HorasReales.ToString("N2") h</strong>
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (!DashboardCliente.Empresas.Any())
+                                {
+                                    <p>No hay empresas para los filtros seleccionados.</p>
+                                }
+                            </div>
+
+                            <div class="service-legend">
+                                <span><i class="legend-dot planned-bg"></i>Planeado</span>
+                                <span><i class="legend-dot real-bg"></i>Real</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dash-card table-card table-gap">
+                        <div class="table-header">
+                            <div>
+                                <h3>🏢 Comparación por área</h3>
+                                <p>Horas planeadas, reales y reprogramaciones.</p>
+                            </div>
+                        </div>
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Área</th>
+                                        <th>Planeadas</th>
+                                        <th>Reales</th>
+                                        <th>Desviación</th>
+                                        <th>Reprogramadas</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var a in DashboardCliente.Areas.Where(a => a.IdArea > 0))
+                                    {
+                                        var desvBadge = a.DesviacionHoras > 0
+                                        ? "background:#fee2e2;color:#991b1b;"
+                                        : "background:#dcfce7;color:#166534;";
+                                        <tr>
+                                            <td><b>@a.Area</b></td>
+                                            <td>@a.HorasPlaneadas.ToString("N2") h</td>
+                                            <td>@a.HorasReales.ToString("N2") h</td>
+                                            <td>
+                                                <span class="pill" style="@desvBadge padding:3px 10px;border-radius:12px;font-weight:700;">
+                                                    @FormatearConSigno(a.DesviacionHoras) h
+                                                </span>
+                                            </td>
+                                            <td>@a.Reprogramaciones</td>
+                                        </tr>
+                                    }
+
+                                    @if (!DashboardCliente.Areas.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="5">No hay información de áreas.</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="dash-card table-card table-gap">
+                        <div class="table-header">
+                            <div>
+                                <h3>👤 Detalle individual</h3>
+                                <p>Carga de servicio registrada por empleado.</p>
+                            </div>
+                            <span class="small-badge" style="background:#e0e7ff; color:#3730a3; padding:4px 10px; border-radius:8px; font-size:12px; font-weight:700;">
+                                @TablaEmpleadosCalculada.Count() empleados mostrados
+                            </span>
+                        </div>
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Clave personal</th>
+                                        <th>Nombre empleado</th>
+                                        <th>Área</th>
+                                        <th>Horas</th>
+                                        <th>Actividades</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var p in DashboardCliente.Empleados)
+                                    {
+                                        <tr>
+                                            <td>@p.ClavePersonal</td>
+                                            <td><b>@p.Empleado</b></td>
+                                            <td>@p.Area</td>
+                                            <td>@p.HorasTotales.ToString("N2") h</td>
+                                            <td>@p.TotalActividades</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
 
     </div>
 </div>
 
+
+<style>
+    /* Evitar desbordamientos horizontales en toda la vista */
+    .dashboard-shell,
+    .dashboard-content,
+    .dash-card,
+    .block-tabs,
+    .filters-grid {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .dashboard-shell {
+        width: 100% !important;
+        padding: 12px 16px !important;
+        overflow-x: hidden;
+    }
+
+    .dashboard-content {
+        width: 100% !important;
+        margin: 0 !important;
+    }
+
+    /* Filtros: acomodo en 2 filas limpias para que NUNCA se corten los botones */
+    .filters-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 12px 14px !important;
+        align-items: end !important;
+    }
+
+        .filters-grid label {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 5px !important;
+            min-width: 0 !important;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #334155;
+        }
+
+    .filters-card select {
+        width: 100% !important;
+        min-width: 0 !important;
+        font-size: 0.92rem;
+        color: #0f172a;
+        padding: 9px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+    }
+
+    .filter-actions {
+        grid-column: 1 / -1 !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+        justify-content: flex-end !important;
+        padding-top: 4px;
+    }
+
+    /* Barra de bloques: se adapta al ancho sin cortarse */
+    .block-tabs {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 8px !important;
+        margin: 16px 0 20px 0 !important;
+        padding: 8px !important;
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+        border: 1px solid #e2e8f0;
+    }
+
+    .block-tab {
+        flex: 1 1 165px !important;
+        min-width: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 6px !important;
+        padding: 10px 12px !important;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #334155;
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+        .block-tab span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .block-tab:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .block-tab.active {
+            background: #4f46e5;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+        }
+
+        .block-tab .tab-num {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .block-tab.active .tab-num {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+        }
+
+    .tab-quick-actions {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        align-items: center !important;
+        width: 100% !important;
+        justify-content: flex-end !important;
+        padding-top: 6px;
+        margin-top: 2px;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .tab-action-btn {
+        padding: 7px 12px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #334155;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+        .tab-action-btn:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+    /* Grillas y tarjetas */
+    .metric-grid {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important;
+        gap: 14px !important;
+    }
+
+    .two-columns {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 16px !important;
+    }
+
+    .hbar-row {
+        display: grid !important;
+        grid-template-columns: minmax(140px, 210px) minmax(0, 1fr) 60px !important;
+        align-items: center !important;
+        gap: 10px !important;
+        margin-bottom: 10px;
+    }
+
+        .hbar-row span {
+            font-size: 0.88rem !important;
+            font-weight: 700 !important;
+            color: #1e293b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hbar-row b {
+            font-size: 0.9rem;
+            color: #0f172a;
+            text-align: right;
+        }
+
+    .bar-track {
+        height: 12px;
+        background: #f1f5f9;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+    }
+
+    .table-scroll {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+        .table-scroll table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+            .table-scroll table th {
+                font-size: 0.8rem;
+                text-transform: uppercase;
+                color: #475569;
+                background: #f8fafc;
+                padding: 11px 12px;
+                border-bottom: 2px solid #e2e8f0;
+                text-align: left;
+            }
+
+            .table-scroll table td {
+                font-size: 0.9rem;
+                color: #1e293b;
+                padding: 11px 12px;
+                border-bottom: 1px solid #f1f5f9;
+            }
+
+    /* Responsivo real en pantallas medianas y chicas */
+    @@media (max-width: 1024px) {
+        .filters-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+
+        .two-columns {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .filters-grid {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+
+        .filter-actions {
+            justify-content: stretch !important;
+        }
+
+            .filter-actions button {
+                flex: 1 1 auto;
+            }
+
+        .block-tab {
+            flex: 1 1 calc(50% - 8px) !important;
+        }
+    }
+
+    /* Modo oscuro */
+    .dark-mode .block-tabs {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    .dark-mode .block-tab {
+        color: #cbd5e1;
+    }
+
+        .dark-mode .block-tab:hover {
+            background: #334155;
+            color: #f8fafc;
+        }
+
+        .dark-mode .block-tab .tab-num {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+    .dark-mode .tab-quick-actions {
+        border-top-color: #334155;
+    }
+
+    .dark-mode .tab-action-btn {
+        background: #0f172a;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+
+    .dark-mode .hbar-row span,
+    .dark-mode .hbar-row b,
+    .dark-mode .table-scroll table td {
+        color: #f8fafc;
+    }
+
+    .dark-mode .filters-card label,
+    .dark-mode .table-scroll table th {
+        color: #cbd5e1;
+    }
+
+    .dark-mode .bar-track {
+        background: #334155;
+    }
+</style>
 @code {
+    private HashSet<string> BloquesActivos { get; set; } = new();
+
+    private void ToggleBloque(string bloque)
+    {
+        if (!BloquesActivos.Add(bloque))
+        {
+            BloquesActivos.Remove(bloque);
+        }
+        StateHasChanged();
+    }
+
+    private void SeleccionarTodosBloques()
+    {
+        BloquesActivos = new HashSet<string> { "01", "02", "03", "04", "05" };
+        StateHasChanged();
+    }
+
+    private void LimpiarBloques()
+    {
+        BloquesActivos.Clear();
+        StateHasChanged();
+    }
     private string Year { get; set; } = "2026";
     private string MonthFrom { get; set; } = "";
     private string MonthTo { get; set; } = "";
