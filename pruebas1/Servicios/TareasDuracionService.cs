@@ -16,19 +16,12 @@ namespace pruebas1.Servicios
 
         public async Task<IEnumerable<TareaDuracionDTO>> ObtenerDuracionTareas()
         {
-            try
-            {
-                var respuesta =
-                    await _http.GetFromJsonAsync<List<TareaDuracionDTO>>(
-                        "/tareasRecorridas");
+            // Sin try/catch: el dashboard muestra el error en el bloque de Tareas
+            var respuesta =
+                await _http.GetFromJsonAsync<List<TareaDuracionDTO>>(
+                    "/tareasRecorridas");
 
-                return respuesta ?? new List<TareaDuracionDTO>();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error al obtener tareas: {ex.Message}");
-                return Enumerable.Empty<TareaDuracionDTO>();
-            }
+            return respuesta ?? new List<TareaDuracionDTO>();
         }
 
         public async Task<List<TareaDuracionDTO>> ObtenerDuracionTareasAsync(

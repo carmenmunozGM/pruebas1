@@ -112,6 +112,11 @@
                         }
         </section>
 
+        @foreach (var error in ErroresCarga)
+        {
+            <p class="metric-detail red">No se pudo cargar @error</p>
+        }
+
         <!-- NAVEGACIÓN POR BLOQUES (5 PESTAÑAS) -->
         <nav class="block-tabs" aria-label="Bloques del dashboard">
             <button type="button"
@@ -169,11 +174,6 @@
         {
             <section class="dash-section">
                 <div class="section-heading">
-                    @if (!string.IsNullOrWhiteSpace(ErrorTareas))
-                    {
-                        <p class="metric-detail red">@ErrorTareas</p>
-                    }
-
                     @if (CargandoAdopcion)
                     {
                         <p class="muted">Cargando datos de Adopción de Agenda...</p>
@@ -373,6 +373,11 @@
                     </div>
                 </div>
 
+                @if (!string.IsNullOrWhiteSpace(ErrorTareas))
+                {
+                    <p class="metric-detail red">@ErrorTareas</p>
+                }
+
                 @if (HayFiltro)
                 {
                     <div class="filter-summary">🔎 Vista filtrada · @ResumenFiltro</div>
@@ -398,9 +403,9 @@
                                 <span style="position: absolute; top: 50%; left: -35px; transform: translateY(-50%); color: #ef4444; font-weight: bold; font-size: 0.85rem; background: #fff; padding: 2px 6px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">@PctDiasRecorridos%</span>
                             </div>
                             <div class="legend-list" style="flex-grow: 1; max-width: 260px; margin-left: 20px;">
-                                <div><span><i class="legend-dot purple-bg"></i>Completadas</span><div><b style="color: #8b5cf6;">@TaskCompleted</b><span class="legend-pct" style="color: #8b5cf6;"></span></div></div>
+                                <div><span><i class="legend-dot purple-bg"></i>En fecha</span><div><b style="color: #8b5cf6;">@TaskEnFecha</b><span class="legend-pct" style="color: #8b5cf6;"></span></div></div>
                                 <div><span><i class="legend-dot orange-bg"></i>Pendientes</span><div><b style="color: #f59e0b;">@TaskPending</b><span class="legend-pct" style="color: #f59e0b;"></span></div></div>
-                                <div><span><i class="legend-dot red-bg"></i>Días Recorridos</span><div><b style="color: #ef4444;">@TaskDays</b><span class="legend-pct" style="color: #ef4444;"></span></div></div>
+                                <div><span><i class="legend-dot red-bg"></i>Con retraso</span><div><b style="color: #ef4444;">@TaskTarde</b><span class="legend-pct" style="color: #ef4444;"></span></div></div>
                             </div>
                         </div>
                     </div>
@@ -480,7 +485,7 @@
                                         <td>@p.EnFecha</td>
                                         <td>@p.Pendientes</td>
                                         <td>@p.Vencidas</td>
-                                        <td><span class="pill pill-purple">@p.Cumplimiento.ToString("0.#")%</span></td>
+                                        <td><span class="pill pill-purple">@(p.Registradas == 0 ? "Sin tareas" : $"{p.Cumplimiento:0.#}%")</span></td>
                                     </tr>
                                 }
                             </tbody>
@@ -1459,12 +1464,14 @@
         return string.IsNullOrWhiteSpace(clave) || clave == "0" ? "—" : clave;
     }
 
-    private int TotalCombinado => TaskCompleted + TaskPending + TaskDays;
     private IEnumerable<EmpleadoDetalleDTO> PeopleRows = new List<EmpleadoDetalleDTO>();
 
-    private double PctCompletadas => TotalCombinado == 0 ? 0 : Math.Round((double)TaskCompleted * 100 / TotalCombinado, 1);
-    private double PctPendientes => TotalCombinado == 0 ? 0 : Math.Round((double)TaskPending * 100 / TotalCombinado, 1);
-    private double PctDiasRecorridos => TotalCombinado == 0 ? 0 : Math.Round((double)TaskDays * 100 / TotalCombinado, 1);
+    private int TaskEnFecha => TareasDuracionFiltradas.Count(t => t.Completada && t.DiasRecorridos <= 0);
+    private int TaskTarde => TareasDuracionFiltradas.Count(t => t.Completada && t.DiasRecorridos > 0);
+
+    private double PctCompletadas => TaskTotal == 0 ? 0 : Math.Round(TaskEnFecha * 100.0 / TaskTotal, 1);
+    private double PctPendientes => TaskTotal == 0 ? 0 : Math.Round(TaskPending * 100.0 / TaskTotal, 1);
+    private double PctDiasRecorridos => TaskTotal == 0 ? 0 : Math.Round(TaskTarde * 100.0 / TaskTotal, 1);
 
     private bool EnCatalogo(int id) => AdopcionPorId.ContainsKey(id);
 
@@ -1484,50 +1491,33 @@
 
     private record FilaPersona(string Clave, string Nombre, string Area, int Registradas, int EnFecha, int Pendientes, int Vencidas, double Cumplimiento);
 
-    private IEnumerable<FilaPersona> TareasPersonas =>
-TareasDuracionFiltradas
-    .Where(TareaResuelta)
-    .GroupBy(t => !string.IsNullOrWhiteSpace(t.EmpleadoNombre)
-        ? Norm(t.EmpleadoNombre)
-        : Norm(NombreDeTarea(t)))
-    .Select(g =>
+    private IEnumerable<FilaPersona> TareasPersonas
     {
-        var first = g.First();
+        get
+        {
+            var tareasPorEmpleado = TareasDuracionFiltradas.ToLookup(t => t.EmpleadoId);
 
-        string nombreCompleto = !string.IsNullOrWhiteSpace(NombreDeTarea(first))
-            ? NombreDeTarea(first).Trim().ToUpper()
-            : first.EmpleadoNombre.Trim().ToUpper();
+            // La base es el catálogo: quien no tiene tareas también aparece
+            return EmpleadosPorId.Values
+                .Where(e => CoincideEmpleado(e.Id))
+                .Select(e =>
+                {
+                    var tareas = tareasPorEmpleado[e.Id].ToList();
+                    int enFecha = tareas.Count(t => t.Completada && t.DiasRecorridos <= 0);
 
-        string clave = ClaveCatalogo(first.EmpleadoId, NombreDeTarea(first));
-
-        int registradas = g.Count();
-
-        int enFecha = g.Count(t =>
-            t.Completada &&
-            (
-                (t.FechaCompletada.HasValue && t.FechaFin.HasValue && t.FechaCompletada.Value <= t.FechaFin.Value) ||
-                (!t.FechaCompletada.HasValue && t.DiasRecorridos <= 0)
-            ));
-
-        int pendientes = g.Count(t => !t.Completada);
-        int vencidas = g.Count(t => !t.Completada && t.DiasRecorridos > 0);
-
-        double cumplimiento = registradas == 0
-            ? 0
-            : Math.Round(enFecha * 100.0 / registradas, 1);
-
-        return new FilaPersona(
-            clave,
-            nombreCompleto,
-            AreaDeTarea(first),
-            registradas,
-            enFecha,
-            pendientes,
-            vencidas,
-            cumplimiento
-        );
-    })
-    .OrderBy(f => f.Nombre);
+                    return new FilaPersona(
+                        e.ClavePersonal.ToString(),
+                        e.Nombre.Trim().ToUpper(),
+                        e.Area,
+                        tareas.Count,
+                        enFecha,
+                        tareas.Count(t => !t.Completada),
+                        tareas.Count(t => !t.Completada && t.DiasRecorridos > 0),
+                        tareas.Count == 0 ? 0 : Math.Round(enFecha * 100.0 / tareas.Count, 1));
+                })
+                .OrderBy(f => f.Nombre);
+        }
+    }
 
     private static string ClaveDeTarea(TareaDuracionDTO t) =>
     (t.EmpleadoNombre ?? "").Replace("Empleado ID:", "").Trim();
@@ -1689,25 +1679,19 @@ TareasDuracionFiltradas
     {
         get
         {
-            var r = TareasDuracionFiltradas.Where(t => t.DiasRecorridos > 0).ToList();
-
-            int b1 = r.Where(t => t.DiasRecorridos >= 1 && t.DiasRecorridos <= 90).Sum(t => t.DiasRecorridos);
-            int b2 = r.Where(t => t.DiasRecorridos >= 91 && t.DiasRecorridos <= 180).Sum(t => t.DiasRecorridos);
-            int b3 = r.Where(t => t.DiasRecorridos >= 181 && t.DiasRecorridos <= 270).Sum(t => t.DiasRecorridos);
-            int b4 = r.Where(t => t.DiasRecorridos >= 271 && t.DiasRecorridos <= 365).Sum(t => t.DiasRecorridos);
-            int b5 = r.Where(t => t.DiasRecorridos > 365).Sum(t => t.DiasRecorridos);
-
-            int sumaParcial = b2 + b3 + b4 + b5;
-            int ajustadoB1 = Math.Max(0, TaskDays - sumaParcial);
+            var dias = TareasDuracionFiltradas
+                .Select(t => t.DiasRecorridos)
+                .Where(d => d > 0)
+                .ToList();
 
             return new()
-        {
-            new("1 día - 3 meses", ajustadoB1, "#3b82f6"),
-            new("3 meses - 6 meses", b2, "#f59e0b"),
-            new("6 meses - 9 meses", b3, "#10b981"),
-            new("9 meses - 12 meses", b4, "#6366f1"),
-            new("Más de 1 año", b5, "#ef4444")
-        };
+            {
+                new("1 día - 3 meses", dias.Count(d => d <= 90), "#3b82f6"),
+                new("3 meses - 6 meses", dias.Count(d => d > 90 && d <= 180), "#f59e0b"),
+                new("6 meses - 9 meses", dias.Count(d => d > 180 && d <= 270), "#10b981"),
+                new("9 meses - 12 meses", dias.Count(d => d > 270 && d <= 365), "#6366f1"),
+                new("Más de 1 año", dias.Count(d => d > 365), "#ef4444")
+            };
         }
     }
 
@@ -1917,95 +1901,42 @@ TareasDuracionFiltradas
 
     private string TaskDonutStyle()
     {
-        int total = TaskCompleted + TaskPending + TaskDays;
+        int total = TaskTotal;
         if (total == 0) return "background: conic-gradient(#e5e7eb 0% 100%);";
 
-        double a1 = (double)TaskCompleted / total * 100;
+        double a1 = (double)TaskEnFecha / total * 100;
         double a2 = a1 + (double)TaskPending / total * 100;
 
         return $"background: conic-gradient(#8b5cf6 0% {a1:0.##}%, #f59e0b {a1:0.##}% {a2:0.##}%, #ef4444 {a2:0.##}% 100%);";
     }
+    private List<string> ErroresCarga { get; } = new();
+
+    private async Task Intentar(string bloque, Func<Task> accion)
+    {
+        try { await accion(); }
+        catch (Exception ex) { ErroresCarga.Add($"{bloque}: {ex.Message}"); }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        // 1. Catálogos: los demás bloques dependen de ellos
+        await Intentar("Áreas", async () => AreasFiltro = await AreasService.GetAreas());
 
-        try
+        await Intentar("Empleados", async () =>
         {
+            Empleados = await EmpleadosService.GetEmpleados();
 
-            await CargarAutoevaluacionesPorPeriodoAsync();
-            await CargarDashboardOrdenesAsync(2026, 1, 12, null, null);
-            // Cargar dashboard de Servicio al Cliente
-            await CargarDashboardServicioClienteAsync(
-                Active.Year,
-                Active.MonthFrom,
-                Active.MonthTo,
-                Active.Area,
-                Active.Person
-            );
-            _empleadosPerfiles = await PerfilesService.GetEmpleadosPerfiles();
-            var m = TaskDuracionList.FirstOrDefault();
+            EmpleadosPorId = Empleados
+                .GroupBy(e => e.Id)
+                .ToDictionary(g => g.Key, g => g.First());
 
-            var resumenAe = await AutoevaluacionService.ObtenerResumenAutoevaluacionAsync();
-            if (resumenAe != null)
-            {
-                AeExpectedApi = resumenAe.aeExpected;
-                AeRegisteredApi = resumenAe.aeRegistered;
-                AeNotRegisteredApi = resumenAe.aeNotRegistered;
-                AeComplianceApi = resumenAe.aeCompliance;
-            }
+            EmpleadosPorRed = Empleados
+                .Where(e => !string.IsNullOrWhiteSpace(e.NombreRed))
+                .GroupBy(e => NormRed(e.NombreRed))
+                .ToDictionary(g => g.Key, g => g.First());
+        });
 
-            // Nombres duplicados con distinto Id
-            var duplicados = AeTabla
-                .GroupBy(p => Norm(AeNombre(p)))
-                .Where(g => g.Count() > 1)
-                .Select(g => $"{g.Key}: Ids {string.Join(",", g.Select(x => x.Id))}");
-
-            foreach (var d in duplicados)
-                Console.WriteLine($"DUPLICADO: {d}");
-
-            // Lista completa para comparar contra tu plantilla real
-            foreach (var p in AeTabla)
-                Console.WriteLine($"{p.Id} | {AeNombre(p)} | {AeArea(p)}");
-
-            // Totales de tareas
-            var resTotal = await TotalTareasService.ObtenerTotalTareasAsync();
-            if (resTotal != null) TotalTareasApi = resTotal.TotalTareas;
-
-            var resPendientes = await TotalTareasService.ObtenerTotalPendientesAsync();
-            if (resPendientes != null) TotalPendientesApi = resPendientes.TotalPendientes;
-
-            var resCompletadas = await TotalTareasService.ObtenerTotalCompletadasAsync();
-            if (resCompletadas != null) TotalCompletadasApi = resCompletadas.TotalCompletadas;
-
-            var resVencidas = await TotalTareasService.ObtenerTotalVencidasAsync();
-            if (resVencidas != null) TotalVencidasApi = resVencidas.TotalVencidas;
-
-            TotalDiasRecorridosApi = await TareasDuracionService.ObtenerSumaDiasRecorridos();
-
-            var duracion = await TareasDuracionService.ObtenerDuracionTareas();
-            TaskDuracionList = duracion?.ToList() ?? new List<TareaDuracionDTO>();
-
-            PeopleRows = await TareasDuracionService.ObtenerDetalleIndividualEmpleados();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error al cargar datos: {ex.Message}");
-        }
-
-        AreasFiltro = await AreasService.GetAreas();
-        Empleados = await EmpleadosService.GetEmpleados();
-
-        EmpleadosPorId = Empleados
-            .GroupBy(e => e.Id)
-            .ToDictionary(g => g.Key, g => g.First());
-
-        EmpleadosPorRed = Empleados
-        .Where(e => !string.IsNullOrWhiteSpace(e.NombreRed))
-        .GroupBy(e => NormRed(e.NombreRed))
-        .ToDictionary(g => g.Key, g => g.First());
-
-        await CargarAdopcionAsync(Year, MonthFrom, MonthTo, AreaFilter, PersonFilter);
-
-        try
+        await Intentar("Catálogo de agenda", async () =>
         {
             var catalogo = await AdopcionAgendaService.ObtenerAdopcionAsync(
                 int.Parse(Year), 1, 12, null, null);
@@ -2015,14 +1946,17 @@ TareasDuracionFiltradas
                 .ToDictionary(g => g.Key, g => g.First());
 
             ConstruirAlias();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error cargando catálogo de adopción: {ex.Message}");
-        }
-        StateHasChanged();
-    }
+        });
 
+        // 2. Cada bloque por separado: si uno falla, los demás sí cargan
+        await Task.WhenAll(
+            CargarAdopcionAsync(Year, MonthFrom, MonthTo, AreaFilter, PersonFilter),
+            CargarTareasPeriodoAsync(),
+            CargarAutoevaluacionesPorPeriodoAsync(),
+            CargarDashboardOrdenesAsync(2026, 1, 12, null, null),
+            CargarDashboardServicioClienteAsync(
+                Active.Year, Active.MonthFrom, Active.MonthTo, Active.Area, Active.Person));
+    }
 
     private async Task CargarTareasAsync()
     {
@@ -2081,10 +2015,8 @@ TareasDuracionFiltradas
 
             var desde = new DateTime(anio, mesDesde, 1);
 
-            var hasta = new DateTime(
-                anio,
-                mesHasta,
-                DateTime.DaysInMonth(anio, mesHasta));
+            // Límite exclusivo: primer día del mes siguiente
+            var hasta = new DateTime(anio, mesHasta, 1).AddMonths(1);
 
             var resultado =
                 await TareasDuracionService.ObtenerDuracionTareasAsync(
@@ -2241,6 +2173,9 @@ TareasDuracionFiltradas
     string? area,
     string? persona)
     {
+        const string bloque = "Órdenes y Trámites";
+        ErroresCarga.RemoveAll(e => e.StartsWith(bloque));
+
         try
         {
             string? numeroPersonal = null;
@@ -2272,8 +2207,7 @@ TareasDuracionFiltradas
         }
         catch (Exception ex)
         {
-            Console.WriteLine(
-                $"Error al cargar el dashboard de órdenes: {ex.Message}");
+            ErroresCarga.Add($"{bloque}: {ex.Message}");
         }
     }
 
